@@ -95,6 +95,13 @@ function currentAttempt(): Attempt | undefined {
   return trainer.history[trainer.index];
 }
 
+// True when Next has nothing new to show: the current attempt is the last one, and the only case
+// in the pool is the current case, so a new attempt would look the same.
+function nextWouldRepeat(): boolean {
+  const pool = selectedCases();
+  return trainer.index === trainer.history.length - 1 && pool.length === 1 && pool[0] === currentAttempt()?.caseNumber;
+}
+
 function resetSolve(): void {
   window.clearTimeout(trainer.holdTimer);
   trainer.phase = 'ready';
@@ -109,7 +116,12 @@ export function renderTrainerPage(root: HTMLElement): () => void {
   root.replaceChildren(layout.page);
   const render = () => renderTrainer(layout, render);
 
-  const goNext = () => {
+  // Success always moves on, repeating the case when it is the only one in the pool. Next does
+  // nothing in that situation instead, since the repeat would look like the same attempt.
+  const goNext = (afterSuccess = false) => {
+    if (!afterSuccess && nextWouldRepeat()) {
+      return;
+    }
     if (trainer.index < trainer.history.length - 1) {
       trainer.index++;
     } else {
@@ -207,14 +219,41 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     }
     const entry = store.addTime(attempt.caseNumber, Math.round(trainer.elapsed));
     attempt.savedTime = { id: entry.id, milliseconds: entry.milliseconds };
-    goNext();
+    goNext(true);
   };
+  // Retrying an attempt that already has a saved solve deletes that solve, so the attempt can be
+  // done again from scratch.
   const retry = () => {
     if (trainer.phase === 'running') {
       return;
     }
+    const attempt = currentAttempt();
+    if (attempt?.savedTime) {
+      const { id } = attempt.savedTime;
+      attempt.savedTime = undefined;
+      store.removeTime(attempt.caseNumber, id);
+    }
     resetSolve();
     render();
+  };
+  const setStatus = (status: Status) => {
+    const attempt = currentAttempt();
+    if (!attempt || trainer.phase === 'running') {
+      return;
+    }
+    statusChangedOnTrainer = true;
+    try {
+      store.setStatus(attempt.caseNumber, status);
+    } finally {
+      statusChangedOnTrainer = false;
+    }
+  };
+  const cycleStatus = () => {
+    const attempt = currentAttempt();
+    if (attempt) {
+      const current = STATUSES.indexOf(store.caseData(attempt.caseNumber).status);
+      setStatus(STATUSES[(current + 1) % STATUSES.length]);
+    }
   };
   const toggleReveal = () => {
     if (trainer.phase === 'running' || trainer.phase === 'stopped') {
@@ -224,7 +263,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     render();
   };
 
-  actions = { goNext, goPrevious, goTo, pressStart, pressEnd, markSuccess, retry, toggleReveal, render };
+  actions = { goNext, goPrevious, goTo, pressStart, pressEnd, markSuccess, retry, toggleReveal, setStatus, render };
 
   const isTyping = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement | null;
@@ -241,6 +280,8 @@ export function renderTrainerPage(root: HTMLElement): () => void {
       R: retry,
       h: toggleReveal,
       H: toggleReveal,
+      s: cycleStatus,
+      S: cycleStatus,
       ArrowLeft: () => trainer.phase !== 'running' && goPrevious(),
       ArrowRight: () => {
         // Holding the key steps through the existing history but stops at its end, so a held key
@@ -304,10 +345,13 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     }
     refreshStaleSetups();
     const newPoolKey = selectedCases().join(',');
-    if (newPoolKey !== poolKey) {
+    // A status changed on this page only affects which cases come up next. The attempts already
+    // in the history, including the current one, stay even if their cases left the pool.
+    if (newPoolKey !== poolKey && !statusChangedOnTrainer) {
       poolKey = newPoolKey;
       syncWithPool();
     } else {
+      poolKey = newPoolKey;
       render();
     }
   });
@@ -332,8 +376,13 @@ let actions: {
   markSuccess: () => void;
   retry: () => void;
   toggleReveal: () => void;
+  setStatus: (status: Status) => void;
   render: () => void;
 };
+
+// True while the trainer itself changes the current case's status, so the store listener in
+// renderTrainerPage keeps the history as it is.
+let statusChangedOnTrainer = false;
 
 // Runs a button's action and takes focus off the button, so Space keeps controlling the timer.
 function button(label: string, onClick: () => void, attributes: Record<string, string | boolean> = {}): HTMLButtonElement {
@@ -411,9 +460,9 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
   }
 }
 
-function segmented<T extends string>(options: [T, string][], current: T, onChange: (value: T) => void): HTMLElement {
+function segmented<T extends string>(options: [T, string][], current: T, onChange: (value: T) => void, disabled = false): HTMLElement {
   return h('div', { class: 'segmented' }, options.map(([value, label]) =>
-    button(label, () => onChange(value), { class: `segment ${current === value ? 'active' : ''}` }),
+    button(label, () => onChange(value), { class: `segment ${value} ${current === value ? 'active' : ''}`, disabled }),
   ));
 }
 
@@ -657,9 +706,19 @@ function mainView(attempt: Attempt): HTMLElement[] {
   const alg = currentAlg(attempt.caseNumber);
   const navigation = h('div', { class: 'trainer-buttons' },
     button('◀ Prev', actions.goPrevious, { disabled: trainer.index <= 0 || trainer.phase === 'running', title: 'Previous attempt (Left arrow)' }),
-    button('Retry', actions.retry, { disabled: trainer.phase === 'running', title: 'Retry this case (R)' }),
+    button('Retry', actions.retry, {
+      disabled: trainer.phase === 'running',
+      title: attempt.savedTime ? 'Retry this case and delete its saved time (R)' : 'Retry this case (R)',
+    }),
     button('✓ Success', actions.markSuccess, { class: 'primary', disabled: trainer.phase !== 'stopped', title: 'Save the time and go on (Enter)' }),
-    button('Next ▶', actions.goNext, { disabled: trainer.phase === 'running', title: 'Next attempt (Right arrow)' }),
+    button('Next ▶', () => actions.goNext(), {
+      disabled: trainer.phase === 'running' || nextWouldRepeat(),
+      title: nextWouldRepeat() ? 'This is the only case selected' : 'Next attempt (Right arrow)',
+    }),
+  );
+  const status = h('div', { class: 'trainer-status', title: 'This case\'s status (S cycles it)' },
+    h('span', { class: 'control-label' }, 'Status'),
+    segmented<Status>(STATUSES.map((value) => [value, STATUS_LABELS[value]]), store.caseData(attempt.caseNumber).status, actions.setStatus, trainer.phase === 'running'),
   );
   return [
     historyStrip(),
@@ -667,6 +726,7 @@ function mainView(attempt: Attempt): HTMLElement[] {
     setupView(attempt.setup),
     timerView(),
     navigation,
-    h('div', { class: 'shortcut-hint muted' }, 'Space: timer · Enter: success · R: retry · H: reveal · ←/→: previous/next'),
+    status,
+    h('div', { class: 'shortcut-hint muted' }, 'Space: timer · Enter: success · R: retry · H: reveal · S: status · ←/→: previous/next'),
   ];
 }

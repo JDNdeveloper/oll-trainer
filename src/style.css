@@ -831,6 +831,23 @@ main {
   text-align: center;
 }
 
+.trainer-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.trainer-status .segmented .segment.learning.active {
+  background: rgba(224, 180, 0, 0.18);
+  color: var(--learning);
+}
+
+.trainer-status .segmented .segment.finished.active {
+  background: rgba(47, 179, 107, 0.18);
+  color: var(--finished);
+}
+
 .attempt-side {
   position: sticky;
   top: 4.5rem;

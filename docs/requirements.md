@@ -49,8 +49,9 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 -   You can reveal the alg and video without solving, with a button or keyboard shortcut, to make learning easier.
 -   **Timer:** By default, tapping Space (or tapping the timer on touch screens) starts the timer and tapping again stops it. A setting (off by default) instead requires holding for at least 1 second and then releasing to start.
 -   After a solve, the trainer shows the alg and the video, which starts at the case's timestamp. A button opens the video in the large overlay.
--   The trainer never moves on by itself. You mark the solve as a success (button or shortcut) to save the time and move on, or retry the same case. A retried attempt's time is discarded.
--   **History:** Left and Right arrow keys move to the previous and next attempts. Going back always returns to the exact earlier case and setup, so you can redo a solve you did wrong. Going forward through the history replays the same cases before any new random case is generated.
+-   The trainer never moves on by itself. You mark the solve as a success (button or shortcut) to save the time and move on, or retry the same case. A retried attempt's time is discarded. Retrying an earlier attempt that has a saved time deletes that time.
+-   **History:** Left and Right arrow keys move to the previous and next attempts. Going back always returns to the exact earlier case and setup, so you can redo a solve you did wrong. Going forward through the history replays the same cases before any new random case is generated. When only one case is selected, Next does nothing at the end of the history, since a new attempt would look the same. Success still saves the time and starts a new attempt of that case.
+-   **Status:** A selector under the trainer buttons shows the current case's status and changes it. Changing it only affects which cases come up next: the current case and every attempt in the history stay, even if the new status takes the case out of the practice pool.
 -   **History strip:** A strip above the case shows the last 5 attempts as small, dimmed diagrams with their saved times. Clicking one goes back to it.
 
 ### Keyboard shortcuts
@@ -61,6 +62,7 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 | Enter       | Mark the solve a success and move on     |
 | R           | Retry the current case                   |
 | H           | Reveal or hide the alg and video         |
+| S           | Cycle the current case's status          |
 | Left, Right | Previous or next attempt                 |
 | Escape      | Close the video overlay                  |
 
