@@ -3,6 +3,8 @@
 import { VIDEO_ID, type OllCase } from '../data/cases.ts';
 import { h } from './dom.ts';
 
+const EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
+
 export function videoUrl(ollCase: OllCase): string {
   return `https://www.youtube.com/watch?v=${VIDEO_ID}&t=${ollCase.videoStart}s`;
 }
@@ -15,6 +17,8 @@ export function videoEmbed(ollCase: OllCase, autoplay = false): HTMLElement {
     playsinline: '1',
     // Hides video annotations, which cover the alg text.
     iv_load_policy: '3',
+    // Lets the page send player commands, such as pausing, with postMessage.
+    enablejsapi: '1',
   });
   if (autoplay) {
     parameters.set('autoplay', '1');
@@ -23,7 +27,7 @@ export function videoEmbed(ollCase: OllCase, autoplay = false): HTMLElement {
     'div',
     { class: 'video' },
     h('iframe', {
-      src: `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?${parameters}`,
+      src: `${EMBED_ORIGIN}/embed/${VIDEO_ID}?${parameters}`,
       title: `JPerm OLL ${ollCase.number}`,
       allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen',
       allowfullscreen: true,
@@ -36,6 +40,13 @@ export function formatVideoTime(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+// Pauses every video embed on the page, using the player's postMessage API.
+function pauseAllVideos(): void {
+  for (const iframe of document.querySelectorAll<HTMLIFrameElement>('.video iframe')) {
+    iframe.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), EMBED_ORIGIN);
+  }
+}
+
 export function isVideoModalOpen(): boolean {
   return document.querySelector('.video-modal') !== null;
 }
@@ -43,6 +54,8 @@ export function isVideoModalOpen(): boolean {
 // Opens the case's video in a large overlay. Escape, the close button or a click outside closes it.
 export function openVideoModal(ollCase: OllCase, caption?: string): void {
   document.querySelector('.video-modal')?.remove();
+  // The smaller embed behind the overlay keeps playing otherwise, so both videos would play at once.
+  pauseAllVideos();
   const close = () => {
     modal.remove();
     window.removeEventListener('keydown', onKeyDown, true);
