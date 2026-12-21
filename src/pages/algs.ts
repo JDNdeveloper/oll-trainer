@@ -134,7 +134,8 @@ function algsPage(render: () => void): HTMLElement {
             h('button', { class: 'group-toggle', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle },
               h('span', { class: 'group-caret' }, collapsed ? '▸' : '▾'),
               group,
-              h('span', { class: 'group-count' }, `${cases.length}`),
+              h('span', { class: 'group-counts' }, STATUSES.map((status) =>
+                h('span', { class: `group-count ${status}`, title: `${groupStatusCount(groupCases, status)} ${status}` }, `${groupStatusCount(groupCases, status)}`))),
             ),
             h('a', { class: 'group-video', href: '#', onclick: (event: Event) => {
               event.preventDefault();
@@ -160,6 +161,10 @@ function algsPage(render: () => void): HTMLElement {
     sections.push(h('div', { class: 'empty' }, 'No cases match the selected statuses.'));
   }
   return h('div', { class: 'algs-page' }, header, sections);
+}
+
+function groupStatusCount(cases: OllCase[], status: Status): number {
+  return cases.filter((ollCase) => store.caseData(ollCase.number).status === status).length;
 }
 
 function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
