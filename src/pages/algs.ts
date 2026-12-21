@@ -1,0 +1,214 @@
+// The alg page: every case with its status, alg, orientation, stats and video.
+
+import { CASES, GROUPS, casesInGroup, type OllCase } from '../data/cases.ts';
+import { store, type Status } from '../state/store.ts';
+import { currentAlg } from '../logic/current.ts';
+import { checkAlg, rotateAlg } from '../logic/algs.ts';
+import { caseStats, slownessKey } from '../logic/stats.ts';
+import { caseDiagram } from '../ui/diagram.ts';
+import { formatTime, h } from '../ui/dom.ts';
+import { formatVideoTime, openVideoModal } from '../ui/video.ts';
+import { parseAlg, formatMoves } from '../cube/notation.ts';
+
+type SortOrder = 'group' | 'slowest' | 'number';
+
+const STATUS_LABELS: Record<Status, string> = { unlearned: 'Unlearned', learning: 'Learning', finished: 'Finished' };
+
+interface PageState {
+  sort: SortOrder;
+  // The case whose alg is being edited.
+  editing?: number;
+}
+
+const pageState: PageState = { sort: 'group' };
+
+export function renderAlgsPage(root: HTMLElement): () => void {
+  const render = () => {
+    const scrollY = window.scrollY;
+    root.replaceChildren(algsPage(render));
+    window.scrollTo(0, scrollY);
+  };
+  render();
+  return store.subscribe(render);
+}
+
+function algsPage(render: () => void): HTMLElement {
+  const counts = { unlearned: 0, learning: 0, finished: 0 };
+  for (const ollCase of CASES) {
+    counts[store.caseData(ollCase.number).status]++;
+  }
+  const sortButton = (order: SortOrder, label: string) =>
+    h('button', {
+      class: `segment ${pageState.sort === order ? 'active' : ''}`,
+      onclick: () => {
+        pageState.sort = order;
+        render();
+      },
+    }, label);
+
+  const header = h(
+    'div',
+    { class: 'page-header' },
+    h('div', { class: 'status-summary' },
+      h('span', { class: 'status-chip unlearned' }, `${counts.unlearned} unlearned`),
+      h('span', { class: 'status-chip learning' }, `${counts.learning} learning`),
+      h('span', { class: 'status-chip finished' }, `${counts.finished} finished`),
+    ),
+    h('div', { class: 'segmented' }, sortButton('group', 'By group'), sortButton('slowest', 'Slowest'), sortButton('number', 'By number')),
+    h('p', { class: 'hint' }, 'Click a diagram to cycle its status. Click an alg to edit it.'),
+  );
+
+  const sections: HTMLElement[] = [];
+  if (pageState.sort === 'group') {
+    for (const group of GROUPS) {
+      const cases = casesInGroup(group);
+      sections.push(
+        h('section', { class: 'group' },
+          h('h2', {}, group, h('a', { class: 'group-video', href: '#', onclick: (event: Event) => {
+            event.preventDefault();
+            openVideoModal(cases[0], group);
+          } }, `▶ ${formatVideoTime(cases[0].videoStart)}`)),
+          h('div', { class: 'case-grid' }, cases.map((ollCase) => caseCard(ollCase, render))),
+        ),
+      );
+    }
+  } else {
+    const cases = [...CASES];
+    if (pageState.sort === 'number') {
+      cases.sort((a, b) => a.number - b.number);
+    } else {
+      cases.sort((a, b) => slownessKey(caseStats(store.times(b.number))) - slownessKey(caseStats(store.times(a.number))));
+    }
+    sections.push(h('section', { class: 'group' }, h('div', { class: 'case-grid' }, cases.map((ollCase) => caseCard(ollCase, render)))));
+  }
+  return h('div', { class: 'algs-page' }, header, sections);
+}
+
+function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
+  const data = store.caseData(ollCase.number);
+  const alg = currentAlg(ollCase.number);
+  const stats = caseStats(store.times(ollCase.number));
+  const diagramButton = h(
+    'button',
+    {
+      class: 'diagram-button',
+      title: `${STATUS_LABELS[data.status]}. Click to change.`,
+      'aria-label': `OLL ${ollCase.number}, ${STATUS_LABELS[data.status]}. Click to change status.`,
+      onclick: () => store.cycleStatus(ollCase.number),
+    },
+    caseDiagram(alg.pattern, 88),
+  );
+
+  const algArea = pageState.editing === ollCase.number ? algEditor(ollCase, render) : h(
+    'button',
+    {
+      class: `alg-text ${alg.check.error ? 'invalid' : ''}`,
+      title: 'Click to edit',
+      onclick: () => {
+        pageState.editing = ollCase.number;
+        render();
+      },
+    },
+    alg.text,
+  );
+
+  const rotate = (turns: number) => () => store.setCustomAlg(ollCase.number, normalizedCustom(ollCase, rotateAlg(alg.usable.text, turns)));
+
+  const statsLine = h('div', { class: 'stats-line' },
+    h('span', {}, 'Best ', h('b', {}, formatTime(stats.best))),
+    stats.averageOfTwelve !== undefined
+      ? h('span', {}, 'ao12 ', h('b', {}, formatTime(stats.averageOfTwelve)))
+      : h('span', { title: 'Mean of all solves. ao12 appears after 12 solves.' }, 'Mean ', h('b', {}, formatTime(stats.mean))),
+    h('span', {}, `${stats.count} solves`),
+  );
+
+  return h(
+    'article',
+    { class: `case-card status-${data.status}`, id: `case-${ollCase.number}` },
+    h('div', { class: 'case-top' },
+      diagramButton,
+      h('div', { class: 'case-info' },
+        h('div', { class: 'case-title' }, h('span', { class: 'case-number' }, `OLL ${ollCase.number}`), h('span', { class: `status-chip ${data.status}` }, STATUS_LABELS[data.status])),
+        algArea,
+        alg.check.error ? h('div', { class: 'error' }, alg.check.error) : null,
+        alg.isCustom ? h('div', { class: 'muted' }, 'Custom alg') : null,
+      ),
+    ),
+    h('div', { class: 'case-actions' },
+      h('button', { class: 'icon-button', title: 'Turn the diagram counterclockwise', 'aria-label': 'Turn counterclockwise', onclick: rotate(-1) }, '⟲'),
+      h('button', { class: 'icon-button', title: 'Turn the diagram clockwise', 'aria-label': 'Turn clockwise', onclick: rotate(1) }, '⟳'),
+      h('button', {
+        class: 'video-button',
+        onclick: () => openVideoModal(ollCase, alg.text),
+      }, `▶ ${formatVideoTime(ollCase.videoStart)}`),
+    ),
+    statsLine,
+  );
+}
+
+// Stores an alg as custom only when it differs from the video's alg.
+function normalizedCustom(ollCase: OllCase, text: string): string | undefined {
+  const same = formatMoves(parseAlg(text).moves) === formatMoves(parseAlg(ollCase.videoAlg).moves);
+  return same ? undefined : text;
+}
+
+function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
+  const alg = currentAlg(ollCase.number);
+  const message = h('div', { class: 'editor-message' });
+  const input = h('input', {
+    class: 'alg-input',
+    type: 'text',
+    value: alg.text,
+    spellcheck: 'false',
+    autocapitalize: 'off',
+    autocomplete: 'off',
+    'aria-label': `Alg for OLL ${ollCase.number}`,
+  });
+  const showCheck = () => {
+    const check = checkAlg(input.value, ollCase.number);
+    message.textContent = check.error ?? '✓ Solves this case';
+    message.className = `editor-message ${check.error ? 'error' : 'ok'}`;
+  };
+  const save = () => {
+    store.setCustomAlg(ollCase.number, normalizedCustom(ollCase, input.value));
+    pageState.editing = undefined;
+    render();
+  };
+  const cancel = () => {
+    pageState.editing = undefined;
+    render();
+  };
+  input.addEventListener('input', showCheck);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      save();
+    } else if (event.key === 'Escape') {
+      cancel();
+    }
+  });
+  queueMicrotask(() => {
+    input.focus();
+    input.select();
+    showCheck();
+  });
+  const choices = [ollCase.videoAlg, ...ollCase.alternates.filter((text) => formatMoves(parseAlg(text).moves) !== formatMoves(parseAlg(ollCase.videoAlg).moves))];
+  return h('div', { class: 'alg-editor' },
+    input,
+    message,
+    h('div', { class: 'editor-buttons' },
+      h('button', { class: 'primary', onclick: save }, 'Save'),
+      h('button', { onclick: cancel }, 'Cancel'),
+    ),
+    h('div', { class: 'alternates' },
+      h('div', { class: 'muted' }, 'Pick an alg:'),
+      choices.map((text, index) => h('button', {
+        class: 'alternate',
+        onclick: () => {
+          input.value = text;
+          showCheck();
+          input.focus();
+        },
+      }, index === 0 ? `${text} (video)` : text)),
+    ),
+  );
+}

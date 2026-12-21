@@ -1,0 +1,587 @@
+// The trainer page: shows a case and its setup, times the solve, and keeps a history of attempts.
+
+import { CASES, GROUPS, casesInGroup, getCase } from '../data/cases.ts';
+import { store, STATUSES, type SetupMode, type Status, type Weighting } from '../state/store.ts';
+import { currentAlg, currentAlgInfos } from '../logic/current.ts';
+import { makeSetup, prepareOllSetups, type Setup } from '../logic/setups.ts';
+import { caseStats } from '../logic/stats.ts';
+import { formatMoves } from '../cube/notation.ts';
+import { caseDiagram } from '../ui/diagram.ts';
+import { formatTime, h } from '../ui/dom.ts';
+import { isVideoModalOpen, openVideoModal, videoEmbed } from '../ui/video.ts';
+
+interface Attempt {
+  caseNumber: number;
+  setup: Setup;
+  // The solve saved for this attempt. Saving again (after going back) replaces it.
+  savedTime?: { id: string; milliseconds: number };
+}
+
+type Phase = 'ready' | 'holding' | 'armed' | 'running' | 'stopped';
+
+const HOLD_MILLISECONDS = 1000;
+
+const STATUS_LABELS: Record<Status, string> = { unlearned: 'Unlearned', learning: 'Learning', finished: 'Finished' };
+
+// Kept at module level so the history survives switching pages.
+const trainer = {
+  history: [] as Attempt[],
+  index: -1,
+  phase: 'ready' as Phase,
+  startedAt: 0,
+  elapsed: 0,
+  revealed: false,
+  holdTimer: undefined as number | undefined,
+  // True while the press that stopped the timer is still held, so its release does nothing.
+  stopPressHeld: false,
+};
+
+export function selectedCases(): number[] {
+  const selection = store.settings.selection;
+  if (selection.mode === 'cases') {
+    return CASES.map((ollCase) => ollCase.number).filter((number) => selection.cases.includes(number));
+  }
+  return CASES.map((ollCase) => ollCase.number).filter((number) => selection.statuses.includes(store.caseData(number).status));
+}
+
+function pickCase(pool: number[], avoid?: number): number {
+  const candidates = pool.length > 1 ? pool.filter((number) => number !== avoid) : pool;
+  const weight = (number: number) => (store.settings.weighting === 'realistic' ? getCase(number).probability : 1);
+  const total = candidates.reduce((sum, number) => sum + weight(number), 0);
+  let roll = Math.random() * total;
+  for (const number of candidates) {
+    roll -= weight(number);
+    if (roll < 0) {
+      return number;
+    }
+  }
+  return candidates[candidates.length - 1];
+}
+
+function newAttempt(caseNumber: number): Attempt {
+  return { caseNumber, setup: makeSetup(store.settings.setupMode, caseNumber, currentAlgInfos()) };
+}
+
+function currentAttempt(): Attempt | undefined {
+  return trainer.history[trainer.index];
+}
+
+function resetSolve(): void {
+  window.clearTimeout(trainer.holdTimer);
+  trainer.phase = 'ready';
+  trainer.elapsed = 0;
+  trainer.revealed = false;
+  trainer.stopPressHeld = false;
+}
+
+export function renderTrainerPage(root: HTMLElement): () => void {
+  let frame = 0;
+  const layout = trainerLayout();
+  root.replaceChildren(layout.page);
+  const render = () => renderTrainer(layout, render);
+
+  const goNext = () => {
+    if (trainer.index < trainer.history.length - 1) {
+      trainer.index++;
+    } else {
+      const pool = selectedCases();
+      if (pool.length === 0) {
+        render();
+        return;
+      }
+      trainer.history.push(newAttempt(pickCase(pool, currentAttempt()?.caseNumber)));
+      trainer.index = trainer.history.length - 1;
+    }
+    resetSolve();
+    render();
+  };
+  const goTo = (index: number) => {
+    if (trainer.phase === 'running' || index === trainer.index || !trainer.history[index]) {
+      return;
+    }
+    trainer.index = index;
+    resetSolve();
+    render();
+  };
+  const goPrevious = () => {
+    if (trainer.index > 0) {
+      trainer.index--;
+      resetSolve();
+      render();
+    }
+  };
+  const startTimer = () => {
+    trainer.phase = 'running';
+    trainer.startedAt = performance.now();
+    render();
+    const tick = () => {
+      if (trainer.phase !== 'running') {
+        return;
+      }
+      trainer.elapsed = performance.now() - trainer.startedAt;
+      const display = root.querySelector('.timer-display');
+      if (display) {
+        display.textContent = formatTime(trainer.elapsed);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  };
+  const stopTimer = () => {
+    trainer.elapsed = performance.now() - trainer.startedAt;
+    trainer.phase = 'stopped';
+    trainer.stopPressHeld = true;
+    cancelAnimationFrame(frame);
+    render();
+  };
+  const pressStart = () => {
+    if (!currentAttempt()) {
+      return;
+    }
+    if (trainer.phase === 'running') {
+      stopTimer();
+    } else if (trainer.phase === 'ready') {
+      if (store.settings.holdToStart) {
+        trainer.phase = 'holding';
+        trainer.holdTimer = window.setTimeout(() => {
+          if (trainer.phase === 'holding') {
+            trainer.phase = 'armed';
+            render();
+          }
+        }, HOLD_MILLISECONDS);
+        render();
+      } else {
+        startTimer();
+      }
+    }
+  };
+  const pressEnd = () => {
+    if (trainer.stopPressHeld) {
+      trainer.stopPressHeld = false;
+      return;
+    }
+    if (trainer.phase === 'armed') {
+      startTimer();
+    } else if (trainer.phase === 'holding') {
+      window.clearTimeout(trainer.holdTimer);
+      trainer.phase = 'ready';
+      render();
+    }
+  };
+  const markSuccess = () => {
+    const attempt = currentAttempt();
+    if (!attempt || trainer.phase !== 'stopped') {
+      return;
+    }
+    if (attempt.savedTime) {
+      store.removeTime(attempt.caseNumber, attempt.savedTime.id);
+    }
+    const entry = store.addTime(attempt.caseNumber, Math.round(trainer.elapsed));
+    attempt.savedTime = { id: entry.id, milliseconds: entry.milliseconds };
+    goNext();
+  };
+  const retry = () => {
+    if (trainer.phase === 'running') {
+      return;
+    }
+    resetSolve();
+    render();
+  };
+  const toggleReveal = () => {
+    if (trainer.phase === 'running' || trainer.phase === 'stopped') {
+      return;
+    }
+    trainer.revealed = !trainer.revealed;
+    render();
+  };
+
+  actions = { goNext, goPrevious, goTo, pressStart, pressEnd, markSuccess, retry, toggleReveal, render };
+
+  const isTyping = (event: KeyboardEvent) => {
+    const target = event.target as HTMLElement | null;
+    return !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (isTyping(event) || isVideoModalOpen() || event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+    const handlers: Record<string, () => void> = {
+      ' ': pressStart,
+      Enter: markSuccess,
+      r: retry,
+      R: retry,
+      h: toggleReveal,
+      H: toggleReveal,
+      ArrowLeft: () => trainer.phase !== 'running' && goPrevious(),
+      ArrowRight: () => trainer.phase !== 'running' && goNext(),
+    };
+    const handler = handlers[event.key];
+    if (handler) {
+      event.preventDefault();
+      if (!event.repeat) {
+        handler();
+      }
+    }
+  };
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (event.key === ' ' && !isTyping(event) && !isVideoModalOpen()) {
+      event.preventDefault();
+      pressEnd();
+    }
+  };
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  // Drops attempts that have no saved solve and whose case left the practice pool, from the
+  // current attempt onward. Earlier attempts stay so going back still works. If the current
+  // attempt is dropped, a new one from the pool takes its place.
+  const syncWithPool = () => {
+    const pool = new Set(selectedCases());
+    const kept = trainer.history.filter((attempt, index) =>
+      index < trainer.index || attempt.savedTime || pool.has(attempt.caseNumber),
+    );
+    const currentKept = currentAttempt() && kept.includes(currentAttempt()!);
+    if (!currentKept) {
+      // Attempts before the current one are always kept. Pointing just past them makes goNext
+      // add a new attempt, or show the empty message when the pool is empty.
+      trainer.history = trainer.history.slice(0, Math.max(trainer.index, 0));
+      trainer.index = trainer.history.length;
+      resetSolve();
+      goNext();
+      return;
+    }
+    trainer.index = kept.indexOf(currentAttempt()!);
+    trainer.history = kept;
+    render();
+  };
+  let poolKey = selectedCases().join(',');
+  syncWithPool();
+  // Switching to OLL alg setups is instant once this table is built.
+  const warmUp = window.setTimeout(() => prepareOllSetups(currentAlgInfos()), 300);
+
+  const unsubscribe = store.subscribe(() => {
+    if (trainer.phase === 'running') {
+      return;
+    }
+    const newPoolKey = selectedCases().join(',');
+    if (newPoolKey !== poolKey) {
+      poolKey = newPoolKey;
+      syncWithPool();
+    } else {
+      render();
+    }
+  });
+  return () => {
+    unsubscribe();
+    window.clearTimeout(warmUp);
+    cancelAnimationFrame(frame);
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    if (trainer.phase !== 'stopped') {
+      resetSolve();
+    }
+  };
+}
+
+let actions: {
+  goNext: () => void;
+  goPrevious: () => void;
+  goTo: (index: number) => void;
+  pressStart: () => void;
+  pressEnd: () => void;
+  markSuccess: () => void;
+  retry: () => void;
+  toggleReveal: () => void;
+  render: () => void;
+};
+
+// Runs a button's action and takes focus off the button, so Space keeps controlling the timer.
+function button(label: string, onClick: () => void, attributes: Record<string, string | boolean> = {}): HTMLButtonElement {
+  return h('button', {
+    ...attributes,
+    onclick: (event: Event) => {
+      (event.currentTarget as HTMLElement).blur();
+      onClick();
+    },
+  }, label);
+}
+
+// The trainer's elements that persist between renders. The video's iframe is only replaced when
+// its case changes, since rebuilding it reloads the video and makes it flash.
+interface TrainerLayout {
+  page: HTMLElement;
+  controls: HTMLElement;
+  content: HTMLElement;
+  attempt: HTMLElement;
+  main: HTMLElement;
+  hiddenAnswer: HTMLElement;
+  answer: HTMLElement;
+  answerInfo: HTMLElement;
+  video: HTMLElement;
+  answerButtons: HTMLElement;
+}
+
+function trainerLayout(): TrainerLayout {
+  const main = h('div', { class: 'attempt-main' });
+  const hiddenAnswer = h('div', { class: 'answer hidden-answer' });
+  const answerInfo = h('div', { class: 'answer-info' });
+  const video = h('div', { class: 'video-slot' });
+  const answerButtons = h('div', { class: 'inline-buttons' });
+  const answer = h('div', { class: 'answer' }, answerInfo, video, answerButtons);
+  const attempt = h('div', { class: 'attempt' }, main, h('aside', { class: 'attempt-side' }, hiddenAnswer, answer));
+  const controls = h('div');
+  const content = h('div');
+  return { page: h('div', { class: 'trainer-page' }, controls, content), controls, content, attempt, main, hiddenAnswer, answer, answerInfo, video, answerButtons };
+}
+
+function renderTrainer(layout: TrainerLayout, render: () => void): void {
+  const attempt = currentAttempt();
+  layout.controls.replaceChildren(controlsBar(render, selectedCases().length));
+  if (!attempt) {
+    layout.video.replaceChildren();
+    delete layout.video.dataset.caseNumber;
+    layout.content.replaceChildren(h('div', { class: 'empty' }, 'No cases are selected. Open "Cases to practice" above, or mark cases as learning on the Algs page.'));
+    return;
+  }
+  if (layout.attempt.parentElement !== layout.content) {
+    layout.content.replaceChildren(layout.attempt);
+  }
+  layout.main.replaceChildren(...mainView(attempt));
+
+  const showAnswer = trainer.revealed || trainer.phase === 'stopped';
+  layout.hiddenAnswer.hidden = showAnswer;
+  layout.answer.hidden = !showAnswer;
+  const videoKey = showAnswer ? String(attempt.caseNumber) : '';
+  if ((layout.video.dataset.caseNumber ?? '') !== videoKey) {
+    layout.video.replaceChildren(...(showAnswer ? [videoEmbed(getCase(attempt.caseNumber))] : []));
+    layout.video.dataset.caseNumber = videoKey;
+  }
+  if (showAnswer) {
+    const alg = currentAlg(attempt.caseNumber);
+    layout.answerInfo.replaceChildren(...answerInfo(attempt));
+    layout.answerButtons.replaceChildren(
+      button('⤢ Larger video', () => openVideoModal(getCase(attempt.caseNumber), alg.text)),
+      ...(trainer.revealed && trainer.phase !== 'stopped' ? [button('Hide (H)', actions.toggleReveal)] : []),
+    );
+  } else {
+    layout.hiddenAnswer.replaceChildren(
+      h('p', {}, 'The alg and video appear after the solve.'),
+      button('Reveal now (H)', actions.toggleReveal),
+    );
+  }
+}
+
+function segmented<T extends string>(options: [T, string][], current: T, onChange: (value: T) => void): HTMLElement {
+  return h('div', { class: 'segmented' }, options.map(([value, label]) =>
+    button(label, () => onChange(value), { class: `segment ${current === value ? 'active' : ''}` }),
+  ));
+}
+
+function controlsBar(render: () => void, poolSize: number): HTMLElement {
+  const settings = store.settings;
+  const setMode = (setupMode: SetupMode) => {
+    store.updateSettings({ setupMode });
+    // Attempts without a saved solve switch to the new mode, keeping their cases.
+    trainer.history = trainer.history.map((attempt, index) =>
+      attempt.savedTime || (index === trainer.index && trainer.phase === 'running') ? attempt : newAttempt(attempt.caseNumber),
+    );
+    render();
+  };
+  return h('div', { class: 'controls' },
+    selectionPanel(poolSize),
+    h('div', { class: 'control-row' },
+      h('div', { class: 'control' },
+        h('span', { class: 'control-label' }, 'Setup'),
+        segmented<SetupMode>([['shortest', 'Shortest'], ['oll', 'OLL alg']], settings.setupMode, setMode),
+      ),
+      h('div', { class: 'control' },
+        h('span', { class: 'control-label' }, 'Weighting'),
+        segmented<Weighting>([['equal', 'Equal'], ['realistic', 'Realistic']], settings.weighting, (weighting) => store.updateSettings({ weighting })),
+      ),
+    ),
+  );
+}
+
+let selectionOpen = false;
+
+function selectionPanel(poolSize: number): HTMLElement {
+  const selection = store.settings.selection;
+  const details = h('details', { class: 'selection', open: selectionOpen });
+  details.addEventListener('toggle', () => {
+    selectionOpen = details.open;
+  });
+  const summary = h('summary', {}, `Cases to practice: ${poolSize} selected`);
+  const statusCounts = (status: Status) => CASES.filter((ollCase) => store.caseData(ollCase.number).status === status).length;
+
+  const statusOptions = h('div', { class: 'status-options' }, STATUSES.map((status) => {
+    const checkbox = h('input', { type: 'checkbox', checked: selection.statuses.includes(status) });
+    checkbox.addEventListener('change', () => {
+      const statuses = checkbox.checked ? [...selection.statuses, status] : selection.statuses.filter((entry) => entry !== status);
+      store.updateSelection({ statuses });
+    });
+    return h('label', { class: `status-option ${status}` }, checkbox, `${STATUS_LABELS[status]} (${statusCounts(status)})`);
+  }));
+
+  const toggleCases = (numbers: number[], on: boolean) => {
+    const set = new Set(selection.cases);
+    for (const number of numbers) {
+      if (on) {
+        set.add(number);
+      } else {
+        set.delete(number);
+      }
+    }
+    store.updateSelection({ cases: [...set] });
+  };
+  const caseOptions = h('div', { class: 'case-options' },
+    h('div', { class: 'inline-buttons' },
+      button('Select all', () => toggleCases(CASES.map((ollCase) => ollCase.number), true)),
+      button('Select none', () => toggleCases(CASES.map((ollCase) => ollCase.number), false)),
+      STATUSES.map((status) => button(`+ ${STATUS_LABELS[status].toLowerCase()}`, () =>
+        toggleCases(CASES.filter((ollCase) => store.caseData(ollCase.number).status === status).map((ollCase) => ollCase.number), true))),
+    ),
+    GROUPS.map((group) => {
+      const numbers = casesInGroup(group).map((ollCase) => ollCase.number);
+      const chosen = numbers.filter((number) => selection.cases.includes(number));
+      const groupBox = h('input', { type: 'checkbox', checked: chosen.length === numbers.length });
+      groupBox.indeterminate = chosen.length > 0 && chosen.length < numbers.length;
+      groupBox.addEventListener('change', () => toggleCases(numbers, groupBox.checked));
+      return h('div', { class: 'group-option' },
+        h('label', { class: 'group-label' }, groupBox, group),
+        h('div', { class: 'case-toggles' }, numbers.map((number) => {
+          const on = selection.cases.includes(number);
+          return h('button', {
+            class: `case-toggle status-${store.caseData(number).status} ${on ? 'on' : ''}`,
+            title: `OLL ${number}`,
+            'aria-pressed': on ? 'true' : 'false',
+            onclick: (event: Event) => {
+              (event.currentTarget as HTMLElement).blur();
+              toggleCases([number], !on);
+            },
+          }, caseDiagram(currentAlg(number).pattern, 44), h('span', {}, number));
+        })),
+      );
+    }),
+  );
+
+  details.append(
+    summary,
+    h('div', { class: 'selection-body' },
+      segmented<'status' | 'cases'>([['status', 'By status'], ['cases', 'Pick cases']], selection.mode, (mode) => store.updateSelection({ mode })),
+      selection.mode === 'status' ? statusOptions : caseOptions,
+    ),
+  );
+  return details;
+}
+
+function setupView(setup: Setup): HTMLElement {
+  if (setup.kind === 'shortest') {
+    return h('div', { class: 'setup' }, h('div', { class: 'setup-label' }, 'Setup from a solved top'), h('div', { class: 'setup-moves' }, formatMoves(setup.moves)));
+  }
+  if (setup.kind === 'fallback') {
+    return h('div', { class: 'setup' },
+      h('div', { class: 'setup-label' }, 'Setup from a solved top'),
+      h('div', { class: 'setup-moves' }, formatMoves(setup.moves)),
+      h('div', { class: 'muted' }, 'No OLL alg (or pair of algs) creates this case, so this is the shortest setup.'),
+    );
+  }
+  return h('div', { class: 'setup' },
+    h('div', { class: 'setup-label' }, setup.steps.length === 1 ? 'From a solved top, do this OLL alg' : 'From a solved top, do these two OLL algs'),
+    setup.steps.map((step, index) => {
+      const alg = currentAlg(step.caseNumber);
+      return h('div', { class: 'setup-step' },
+        caseDiagram(alg.pattern, 56),
+        h('div', {},
+          h('div', { class: 'setup-step-label' }, setup.steps.length > 1 ? `${index + 1}. OLL ${step.caseNumber}` : `OLL ${step.caseNumber}`),
+          h('div', { class: 'setup-moves' }, alg.usable.text),
+        ),
+      );
+    }),
+  );
+}
+
+function timerView(): HTMLElement {
+  const phase = trainer.phase;
+  const hint = {
+    ready: store.settings.holdToStart ? 'Hold Space (or press here) for 1 second, then release to start' : 'Press Space or tap here to start',
+    holding: 'Keep holding…',
+    armed: 'Release to start',
+    running: 'Press Space or tap to stop',
+    stopped: '✓ Success (Enter) saves the time. Retry (R) redoes the case.',
+  }[phase];
+  const shown = phase === 'ready' || phase === 'holding' || phase === 'armed' ? 0 : trainer.elapsed;
+  const area = h('div', { class: `timer phase-${phase}`, role: 'button', tabindex: '-1', 'aria-label': 'Timer' },
+    h('div', { class: 'timer-display' }, formatTime(shown)),
+    h('div', { class: 'timer-hint' }, hint),
+  );
+  area.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    actions.pressStart();
+  });
+  area.addEventListener('pointerup', (event) => {
+    event.preventDefault();
+    actions.pressEnd();
+  });
+  area.addEventListener('pointercancel', () => actions.pressEnd());
+  return area;
+}
+
+function answerInfo(attempt: Attempt): HTMLElement[] {
+  const alg = currentAlg(attempt.caseNumber);
+  const stats = caseStats(store.times(attempt.caseNumber));
+  return [
+    h('div', { class: 'answer-title' }, `OLL ${attempt.caseNumber}`, h('span', { class: 'muted' }, ` · ${getCase(attempt.caseNumber).group}`)),
+    h('div', { class: `answer-alg ${alg.check.error ? 'invalid' : ''}` }, alg.text),
+    ...(alg.check.error ? [h('div', { class: 'error' }, `${alg.check.error}. Setups use the video's alg.`)] : []),
+    h('div', { class: 'stats-line' },
+      h('span', {}, 'Best ', h('b', {}, formatTime(stats.best))),
+      stats.averageOfTwelve !== undefined
+        ? h('span', {}, 'ao12 ', h('b', {}, formatTime(stats.averageOfTwelve)))
+        : h('span', {}, 'Mean ', h('b', {}, formatTime(stats.mean))),
+      h('span', {}, `${stats.count} solves`),
+    ),
+  ];
+}
+
+const HISTORY_STRIP_LENGTH = 5;
+
+// The last few attempts as small diagrams with their saved times. The current attempt is
+// highlighted, and clicking another one goes back to it.
+function historyStrip(): HTMLElement {
+  const length = trainer.history.length;
+  const start = Math.max(0, Math.min(length - HISTORY_STRIP_LENGTH, trainer.index));
+  const entries = trainer.history.slice(start, start + HISTORY_STRIP_LENGTH);
+  return h('div', { class: 'history-strip', 'aria-label': 'Recent attempts' }, entries.map((attempt, offset) => {
+    const index = start + offset;
+    const current = index === trainer.index;
+    const time = attempt.savedTime ? formatTime(attempt.savedTime.milliseconds) : '-';
+    return h('button', {
+      class: `history-chip ${current ? 'current' : ''} ${attempt.savedTime ? 'saved' : ''}`,
+      title: current ? 'Current attempt' : `Go back to this attempt (${time})`,
+      'aria-current': current ? 'true' : null,
+      disabled: trainer.phase === 'running' && !current,
+      onclick: (event: Event) => {
+        (event.currentTarget as HTMLElement).blur();
+        actions.goTo(index);
+      },
+    }, caseDiagram(currentAlg(attempt.caseNumber).pattern, 36), h('span', {}, time));
+  }));
+}
+
+function mainView(attempt: Attempt): HTMLElement[] {
+  const alg = currentAlg(attempt.caseNumber);
+  const navigation = h('div', { class: 'trainer-buttons' },
+    button('◀ Prev', actions.goPrevious, { disabled: trainer.index <= 0 || trainer.phase === 'running', title: 'Previous attempt (Left arrow)' }),
+    button('Retry', actions.retry, { disabled: trainer.phase === 'running', title: 'Retry this case (R)' }),
+    button('✓ Success', actions.markSuccess, { class: 'primary', disabled: trainer.phase !== 'stopped', title: 'Save the time and go on (Enter)' }),
+    button('Next ▶', actions.goNext, { disabled: trainer.phase === 'running', title: 'Next attempt (Right arrow)' }),
+  );
+  return [
+    historyStrip(),
+    h('div', { class: 'target' }, caseDiagram(alg.pattern, 168)),
+    setupView(attempt.setup),
+    timerView(),
+    navigation,
+    h('div', { class: 'shortcut-hint muted' }, 'Space: timer · Enter: success · R: retry · H: reveal · ←/→: previous/next'),
+  ];
+}
