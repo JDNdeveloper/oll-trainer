@@ -36,11 +36,11 @@ describe('cube simulator', () => {
   });
 
   // Every wide move, slice and rotation in the algs is rewritten, so this covers all of them.
-  it('leaves the cube in the same state after rewriting any video or alternate alg as face turns', () => {
+  it('leaves the cube in the same state after rewriting any video, alternate or Badmephisto alg as face turns', () => {
     const key = (moves: ReturnType<typeof parseAlg>['moves']) =>
       JSON.stringify(normalizeOrientation(applyMoves(solvedCube(), moves)).map((s) => s.color + s.position + s.normal).sort());
     for (const ollCase of CASES) {
-      for (const text of [ollCase.videoAlg, ...ollCase.alternates]) {
+      for (const text of [ollCase.videoAlg, ...ollCase.alternates, ...ollCase.badmephistoAlgs]) {
         const moves = parseAlg(text).moves;
         const faceTurns = toFaceTurns(moves);
         expect(faceTurns.every((move) => 'UDLRFB'.includes(move.base))).toBe(true);
@@ -58,9 +58,9 @@ describe('cube simulator', () => {
 });
 
 describe('checkAlg', () => {
-  it('accepts every alternate alg for its case', () => {
+  it('accepts every alternate and Badmephisto alg for its case', () => {
     for (const ollCase of CASES) {
-      for (const alg of ollCase.alternates) {
+      for (const alg of [...ollCase.alternates, ...ollCase.badmephistoAlgs]) {
         expect(checkAlg(alg, ollCase.number).error).toBeUndefined();
       }
     }
@@ -77,9 +77,9 @@ describe('checkAlg', () => {
     expect(rotateAlg(rotated, -1)).toBe("R U R' U R U2 R'");
   });
 
-  it('keeps every alternate alg valid after dropping its leading rotations', () => {
+  it('keeps every alternate and Badmephisto alg valid after dropping its leading rotations', () => {
     for (const ollCase of CASES) {
-      for (const alg of ollCase.alternates) {
+      for (const alg of [...ollCase.alternates, ...ollCase.badmephistoAlgs]) {
         const dropped = dropLeadingRotation(alg);
         expect(parseAlg(dropped).moves[0]?.base).not.toBe('y');
         expect(checkAlg(dropped, ollCase.number).error).toBeUndefined();

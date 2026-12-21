@@ -2,8 +2,8 @@
 //
 // `cases.json` holds data read from the video "[New] Rubik's Cube: All 57 OLL Algorithms &
 // Finger Tricks": each case's alg and the seconds where its segment starts and ends. The
-// alternates and probabilities come from https://jperm.net/algs/oll. docs/video_mapping.md
-// describes how the data was gathered.
+// alternates and probabilities come from https://jperm.net/algs/oll, and the Badmephisto algs
+// from Badmephisto's OLL page. docs/video_mapping.md describes how the data was gathered.
 
 import caseList from './cases.json';
 
@@ -18,6 +18,8 @@ export interface OllCase {
   videoAlg: string;
   // Other algs from JPerm's site for the same case. Some start with a rotation or a U turn.
   alternates: string[];
+  // Badmephisto's algs for the same case. Some start with a rotation.
+  badmephistoAlgs: string[];
   // Relative frequency in real solves, out of 216.
   probability: number;
 }

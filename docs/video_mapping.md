@@ -7,6 +7,7 @@ Each case's default alg, orientation, group and video timestamps come from JPerm
 -   **Video description:** It lists all 57 algs by OLL number and the start of each chapter (All Edges Oriented, T Shapes, and so on). The chapters are the site's groups.
 -   **Video frames:** Each case segment shows the case diagram, its OLL number and its alg in the top-left corner. The description has no per-case timestamps, so they come from the frames.
 -   **JPerm's site:** https://jperm.net/algs/oll lists alternate algs and each case's probability. They were read from the page's data file as text, not run.
+-   **Badmephisto's site:** His OLL page is offline, so the algs were read as text from the Wayback Machine's 2017 copy (http://web.archive.org/web/20170714134634/http://badmephisto.com:80/oll.php). His case numbers are his own learning order, so each alg was given the standard number of the case the simulator says it solves. Brackets were removed and his comments were left out. Two algs on the page end rotated, so a final `x` was added to his algs for OLL 55 and OLL 9. These are in `scripts/data/badmephisto_algs.json`.
 
 ## Process
 
@@ -16,7 +17,7 @@ Each case's default alg, orientation, group and video timestamps come from JPerm
 4.  `npm run build:cases` (`scripts/build_cases.ts`) checks everything with the cube simulator and writes `src/data/cases.json`:
     -   The description algs define each case's number, by the pattern each one solves.
     -   Each segment's alg is matched to its case by the pattern it solves, and must expect the same orientation as the description's alg.
-    -   Every JPerm alternate must solve its numbered case.
+    -   Every JPerm alternate and Badmephisto alg must solve its numbered case.
     -   A case's group is the chapter its segment starts in, and its segment ends where the next case starts.
 
 ## Orientation

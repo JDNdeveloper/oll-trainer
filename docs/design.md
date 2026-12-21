@@ -35,7 +35,7 @@ A custom alg is checked when entered. A failing alg is saved and shown in red wi
 
 Both modes ignore how the top layer ends up turned and never add U turns.
 
--   **Shortest:** The candidates are every alg the site knows (the video's, JPerm's alternates and the person's custom algs), run both backwards and forwards. The shortest candidate that creates the case wins, with the case's own alg winning ties. A true shortest search would need a large search table, and this candidate list already includes short setups such as another case's 6-move alg.
+-   **Shortest:** The candidates are every alg the site knows (the video's, JPerm's alternates, Badmephisto's algs and the person's custom algs), run both backwards and forwards. The shortest candidate that creates the case wins, with the case's own alg winning ties. A true shortest search would need a large search table, and this candidate list already includes short setups such as another case's 6-move alg.
 -   **OLL alg:** A table records which case each person's alg creates from a solved top, alone and followed by each other alg (57 × 57 runs). It is rebuilt only when an alg changes, and built in the background when the Train page opens. The trainer picks a single alg if one exists, then a pair, and falls back to the shortest setup. Algs for learning and finished cases are preferred, and ties are broken at random. With the default algs, 32 cases have a single-alg setup and the other 25 have a pair.
 
 ## Trainer history

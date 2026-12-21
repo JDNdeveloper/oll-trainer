@@ -1,9 +1,10 @@
-// Builds src/data/cases.json from the video mapping and JPerm's alg list.
+// Builds src/data/cases.json from the video mapping and JPerm's and Badmephisto's alg lists.
 // Run with: node --experimental-strip-types scripts/build_cases.ts
 //
 // Inputs, all in scripts/data/:
 // - video_segments.json: [start second, alg] for each case segment, read from the video's frames.
 // - jperm_algs.json: each case's algs, group and probability, from https://jperm.net/algs/oll.
+// - badmephisto_algs.json: each case's algs from Badmephisto's OLL page, by standard OLL number.
 // The numbered alg list below is from the video's description.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -138,6 +139,16 @@ for (const entry of jperm) {
   }
 }
 
+const badmephisto: { n: number; algs: string[] }[] = JSON.parse(readFileSync(dataDirectory + 'badmephisto_algs.json', 'utf8'));
+for (const entry of badmephisto) {
+  for (const alg of entry.algs) {
+    const solved = identify(alg);
+    if (solved !== entry.n) {
+      problems.push(`Badmephisto alg for OLL ${entry.n} (${alg}) solves ${solved}`);
+    }
+  }
+}
+
 const segments: [number, string][] = JSON.parse(readFileSync(dataDirectory + 'video_segments.json', 'utf8'));
 const startByCase = new Map<number, number>();
 const videoOrder: number[] = [];
@@ -172,6 +183,7 @@ const cases = videoOrder.map((number, index) => {
     videoEnd: Math.ceil(next),
     videoAlg: videoAlgs.get(number),
     alternates: entry.algs,
+    badmephistoAlgs: badmephisto.find((candidate) => candidate.n === number)?.algs ?? [],
     probability: entry.prob,
   };
 });

@@ -9,6 +9,10 @@
       "R U2 R' U' R U R' U' R U' R'",
       "y R U R' U R U' R' U R U2 R'"
     ],
+    "badmephistoAlgs": [
+      "F R U R' U' R U R' U' R U R' U' F'",
+      "y R' U' R U' R' U R U' R' U2 R"
+    ],
     "probability": 2
   },
   {
@@ -19,6 +23,10 @@
     "videoAlg": "R U2' R2' U' R2 U' R2' U2' R",
     "alternates": [
       "R U2 (R2 U' R2 U' R2) U2 R"
+    ],
+    "badmephistoAlgs": [
+      "f R U R' U' f' F R U R' U' F'",
+      "R U2' R2' U' R2 U' R2' U2 R"
     ],
     "probability": 4
   },
@@ -32,6 +40,9 @@
       "R2 D' R U2 R' D R U2 R",
       "y2 R2 D R' U2 R D' R' U2 R'"
     ],
+    "badmephistoAlgs": [
+      "R2 D R' U2 R D' R' U2 R'"
+    ],
     "probability": 4
   },
   {
@@ -43,6 +54,9 @@
     "alternates": [
       "r U R' U' r' F R F'",
       "y R U R D R' U' R D' R2"
+    ],
+    "badmephistoAlgs": [
+      "r U R' U' r' F R F'"
     ],
     "probability": 4
   },
@@ -56,6 +70,9 @@
       "F' r U R' U' r' F R",
       "y' R' F R B' R' F' R B"
     ],
+    "badmephistoAlgs": [
+      "F' r U R' U' r' F R"
+    ],
     "probability": 4
   },
   {
@@ -67,6 +84,9 @@
     "alternates": [
       "(R U2 R') U' R U' R'",
       "y' R' U' R U' R' U2 R"
+    ],
+    "badmephistoAlgs": [
+      "R U2 R' U' R U' R'"
     ],
     "probability": 4
   },
@@ -80,6 +100,9 @@
       "R U R' U R U2 R'",
       "y' R' U2 (R U R' U) R"
     ],
+    "badmephistoAlgs": [
+      "R U R' U R U2 R'"
+    ],
     "probability": 4
   },
   {
@@ -91,6 +114,9 @@
     "alternates": [
       "r U R' U' r' R U R U' R'"
     ],
+    "badmephistoAlgs": [
+      "M' U M U2 M' U M"
+    ],
     "probability": 4
   },
   {
@@ -100,6 +126,9 @@
     "videoEnd": 122,
     "videoAlg": "R U R' U' M' U R U' r'",
     "alternates": [
+      "R U R' U' M' U R U' r'"
+    ],
+    "badmephistoAlgs": [
       "R U R' U' M' U R U' r'"
     ],
     "probability": 2
@@ -113,6 +142,9 @@
     "alternates": [
       "R U R' U' R' F R F'"
     ],
+    "badmephistoAlgs": [
+      "R U R' U' R' F R F'"
+    ],
     "probability": 4
   },
   {
@@ -122,6 +154,9 @@
     "videoEnd": 144,
     "videoAlg": "F R U R' U' F'",
     "alternates": [
+      "F R U R' U' F'"
+    ],
+    "badmephistoAlgs": [
       "F R U R' U' F'"
     ],
     "probability": 4
@@ -136,6 +171,9 @@
       "L' U' L U' L' U L U L F' L' F",
       "y2 R' U' R U' R' U R U R B' R' B"
     ],
+    "badmephistoAlgs": [
+      "L' U' L U' L' U L U L F' L' F"
+    ],
     "probability": 4
   },
   {
@@ -145,6 +183,9 @@
     "videoEnd": 173,
     "videoAlg": "R U R' U R U' R' U' R' F R F'",
     "alternates": [
+      "R U R' U R U' R' U' R' F R F'"
+    ],
+    "badmephistoAlgs": [
       "R U R' U R U' R' U' R' F R F'"
     ],
     "probability": 4
@@ -159,6 +200,9 @@
       "l' U2 L U L' U l",
       "y2 r' U2 R U R' U r"
     ],
+    "badmephistoAlgs": [
+      "r' U2 R U R' U r"
+    ],
     "probability": 4
   },
   {
@@ -168,6 +212,9 @@
     "videoEnd": 195,
     "videoAlg": "r U2' R' U' R U' r'",
     "alternates": [
+      "r U2 R' U' R U' r'"
+    ],
+    "badmephistoAlgs": [
       "r U2 R' U' R U' r'"
     ],
     "probability": 4
@@ -181,6 +228,10 @@
     "alternates": [
       "R' U' F U R U' R' F' R"
     ],
+    "badmephistoAlgs": [
+      "R' U' F U R U' R' F' R",
+      "y2 L' d' R d L U' L' B' L"
+    ],
     "probability": 4
   },
   {
@@ -192,6 +243,10 @@
     "alternates": [
       "L U F' U' L' U L F L'",
       "y2 S R U R' U' R' F R f'"
+    ],
+    "badmephistoAlgs": [
+      "R U B' U' R' U R B R'",
+      "R d L' d' R' U R B R'"
     ],
     "probability": 4
   },
@@ -205,6 +260,9 @@
       "F' U' L' U L F",
       "R' U' F R' F' R U R"
     ],
+    "badmephistoAlgs": [
+      "f' L' U' L U f"
+    ],
     "probability": 4
   },
   {
@@ -217,6 +275,9 @@
       "F U R U' R' F'",
       "y2 f R U R' U' f'"
     ],
+    "badmephistoAlgs": [
+      "f R U R' U' f'"
+    ],
     "probability": 4
   },
   {
@@ -226,6 +287,10 @@
     "videoEnd": 251,
     "videoAlg": "R U R' U' R' F R2 U R' U' F'",
     "alternates": [
+      "R U R' U' R' F R2 U R' U' F'"
+    ],
+    "badmephistoAlgs": [
+      "R' U' R y' x' R U' R' F R U R' x",
       "R U R' U' R' F R2 U R' U' F'"
     ],
     "probability": 4
@@ -240,6 +305,10 @@
       "R U R' U R' F R F' R U2 R'",
       "y2 r U R' U R U' R' U' r' R (U R U' R')"
     ],
+    "badmephistoAlgs": [
+      "R U R' y R' F R U' R' F' R",
+      "R U R' U R' F R F' R U2 R'"
+    ],
     "probability": 4
   },
   {
@@ -249,6 +318,9 @@
     "videoEnd": 278,
     "videoAlg": "R U2' R2' F R F' R U2' R'",
     "alternates": [
+      "R U2 R' R' F R F' R U2 R'"
+    ],
+    "badmephistoAlgs": [
       "R U2 R' R' F R F' R U2 R'"
     ],
     "probability": 4
@@ -263,6 +335,9 @@
       "F R' F' R U R U' R'",
       "F R U' R' U' R U R' F'"
     ],
+    "badmephistoAlgs": [
+      "F R U' R' U' R U R' F'"
+    ],
     "probability": 4
   },
   {
@@ -275,6 +350,10 @@
       "R U R2 U' R' F R U R U' F'",
       "R U R' U' B' R' F R F' B"
     ],
+    "badmephistoAlgs": [
+      "R U R2 U' R' F R U R U' F'",
+      "R U R' U' x D' R' U R U' D x'"
+    ],
     "probability": 4
   },
   {
@@ -286,6 +365,9 @@
     "alternates": [
       "R' U' R' F R F' U R"
     ],
+    "badmephistoAlgs": [
+      "R' U' R' F R F' U R"
+    ],
     "probability": 4
   },
   {
@@ -295,6 +377,9 @@
     "videoEnd": 325,
     "videoAlg": "r U R' U R U2' r'",
     "alternates": [
+      "r U R' U R U2 r'"
+    ],
+    "badmephistoAlgs": [
       "r U R' U R U2 r'"
     ],
     "probability": 4
@@ -310,6 +395,9 @@
       "R U2 R' U2 R' F R F'",
       "y2 r' U' R U' R' U2 r"
     ],
+    "badmephistoAlgs": [
+      "r' U' R U' R' U2 r"
+    ],
     "probability": 4
   },
   {
@@ -322,6 +410,10 @@
       "r U R' U R' F R F' R U2 r'",
       "y2 r' R2 U R' U R U2 R' U M'"
     ],
+    "badmephistoAlgs": [
+      "F' L' U' L U F y F R U R' U' F'",
+      "y r U R' U R' F R F' R U2 r'"
+    ],
     "probability": 4
   },
   {
@@ -332,6 +424,9 @@
     "videoAlg": "M' R' U' R U' R' U2 R U' R r'",
     "alternates": [
       "M' R' U' R U' R' U2 R U' R r'"
+    ],
+    "badmephistoAlgs": [
+      "F R U R' U' F' U F R U R' U' F'"
     ],
     "probability": 4
   },
@@ -345,6 +440,10 @@
       "L F' L' U' L U F U' L'",
       "y2 R B' R' U' R U B U' R'"
     ],
+    "badmephistoAlgs": [
+      "R B' R' U' R U B U' R'",
+      "y2 L F' L' U' L U F U' L'"
+    ],
     "probability": 4
   },
   {
@@ -354,6 +453,9 @@
     "videoEnd": 392,
     "videoAlg": "f R' F' R U R U' R' S'",
     "alternates": [
+      "R' F R U R' U' F' U R"
+    ],
+    "badmephistoAlgs": [
       "R' F R U R' U' F' U R"
     ],
     "probability": 4
@@ -369,6 +471,9 @@
       "F' L' U' L U L' U' L U F",
       "y' F U R U' R' F' R U R' U R U2 R'"
     ],
+    "badmephistoAlgs": [
+      "F' L' U' L U L' U' L U F"
+    ],
     "probability": 4
   },
   {
@@ -378,6 +483,9 @@
     "videoEnd": 419,
     "videoAlg": "F R U R' U' R U R' U' F'",
     "alternates": [
+      "F R U R' U' R U R' U' F'"
+    ],
+    "badmephistoAlgs": [
       "F R U R' U' R U R' U' F'"
     ],
     "probability": 4
@@ -391,6 +499,9 @@
     "alternates": [
       "r U' r2 U r2 U r2 U' r"
     ],
+    "badmephistoAlgs": [
+      "R' F R' F' R2 U2 y R' F R F'"
+    ],
     "probability": 4
   },
   {
@@ -401,6 +512,9 @@
     "videoAlg": "l' U l2 U' l2' U' l2 U l'",
     "alternates": [
       "r' U r2 U' r2 U' r2 U r'"
+    ],
+    "badmephistoAlgs": [
+      "R' F R2 B' R2' F' R2 B R'"
     ],
     "probability": 4
   },
@@ -415,6 +529,10 @@
       "y2 r' U2 (R U R' U') R U R' U r",
       "y r' U' R U' R' U R U' R' U2 r"
     ],
+    "badmephistoAlgs": [
+      "l' U' L U' L' U L U' L' U2 l",
+      "y2 r' U' R U' R' U R U' R' U2 r"
+    ],
     "probability": 4
   },
   {
@@ -426,6 +544,9 @@
     "alternates": [
       "(r U2 R' U') R U R' U' R U' r'",
       "y r U R' U R U' R' U R U2 r'"
+    ],
+    "badmephistoAlgs": [
+      "r U R' U R U' R' U R U2' r'"
     ],
     "probability": 4
   },
@@ -439,6 +560,9 @@
       "F U R U' R2 F' R U R U' R'",
       "r U' r' U' r U r' y' R' U R"
     ],
+    "badmephistoAlgs": [
+      "F U R U' R2 F' R U R U' R'"
+    ],
     "probability": 4
   },
   {
@@ -449,6 +573,9 @@
     "videoAlg": "R' F R U R' F' R F U' F'",
     "alternates": [
       "R' F R U R' F' R F U' F'"
+    ],
+    "badmephistoAlgs": [
+      "R' F R U R' F' R y' R U' R'"
     ],
     "probability": 4
   },
@@ -462,6 +589,9 @@
       "l' U' l L' U' L U l' U l",
       "y2 r' U' r R' U' R U r' U r"
     ],
+    "badmephistoAlgs": [
+      "l' U' l L' U' L U l' U l"
+    ],
     "probability": 4
   },
   {
@@ -471,6 +601,9 @@
     "videoEnd": 530,
     "videoAlg": "r U r' R U R' U' r U' r'",
     "alternates": [
+      "r U r' R U R' U' r U' r'"
+    ],
+    "badmephistoAlgs": [
       "r U r' R U R' U' r U' r'"
     ],
     "probability": 4
@@ -485,6 +618,9 @@
       "F U R U' R' U R U' R' F'",
       "y2 f R U R' U' R U R' U' f'"
     ],
+    "badmephistoAlgs": [
+      "f R U R' U' R U R' U' f'"
+    ],
     "probability": 4
   },
   {
@@ -498,6 +634,10 @@
       "y2 R' F' U' F U' (R U R' U) R",
       "R U R' U R U' y R U' R' F'"
     ],
+    "badmephistoAlgs": [
+      "R U R' U R d' R U' R' F'",
+      "R' U' R U' R' d R' U R B"
+    ],
     "probability": 4
   },
   {
@@ -509,6 +649,9 @@
     "alternates": [
       "R' F R U R U' R2 F' R2 U' R' U R U R'",
       "y R U2 R2 U' R U' R' U2 F R F'"
+    ],
+    "badmephistoAlgs": [
+      "R' U2 R2 U R' U R U2 x' U' R' U x"
     ],
     "probability": 2
   },
@@ -523,6 +666,9 @@
       "(r U r') U R U' R' U R U' R' (r U' r')",
       "(r U r') U R U' R' U R U' M' U' r'"
     ],
+    "badmephistoAlgs": [
+      "F R U R' U' R F' r U R' U' r'"
+    ],
     "probability": 2
   },
   {
@@ -533,6 +679,10 @@
     "videoAlg": "l D l' U l D' l2' U l U' l' U' l",
     "alternates": [
       "R U R' U' R U' R' F' U' F R U R'"
+    ],
+    "badmephistoAlgs": [
+      "R U R' U' R U' R' F' U' F R U R'",
+      "F R U R' U' F' U2 R U R' U' R' F R F'"
     ],
     "probability": 4
   },
@@ -546,6 +696,9 @@
       "F R' F R2 U' R' U' R U R' F2",
       "F U (R U2 R' U') R U2 R' U' F'"
     ],
+    "badmephistoAlgs": [
+      "R2 U R' B' R U' R2 U R B R'"
+    ],
     "probability": 4
   },
   {
@@ -555,6 +708,9 @@
     "videoEnd": 639,
     "videoAlg": "R U R' U R U2 R' F R U R' U' F'",
     "alternates": [
+      "R U R' U R U2 R' F R U R' U' F'"
+    ],
+    "badmephistoAlgs": [
       "R U R' U R U2 R' F R U R' U' F'"
     ],
     "probability": 4
@@ -568,6 +724,10 @@
     "alternates": [
       "R' U' R U' R' U2 R F R U R' U' F'"
     ],
+    "badmephistoAlgs": [
+      "R' U2 R U R' U R y F R U R' U' F'",
+      "R' F R F' R' F R F' R U R' U' R U R'"
+    ],
     "probability": 4
   },
   {
@@ -577,6 +737,9 @@
     "videoEnd": 667,
     "videoAlg": "R U2' R2' F R F' U2' R' F R F'",
     "alternates": [
+      "R U2 R' R' F R F' U2 R' F R F'"
+    ],
+    "badmephistoAlgs": [
       "R U2 R' R' F R F' U2 R' F R F'"
     ],
     "probability": 2
@@ -592,6 +755,9 @@
       "y' F R U R' U' F' f R U R' U' f'",
       "y' F R U R' U' S R U R' U' f'"
     ],
+    "badmephistoAlgs": [
+      "F R U R' U' F' f R U R' U' f'"
+    ],
     "probability": 4
   },
   {
@@ -604,6 +770,9 @@
       "r' R2 U R' U r U2 r' U M'",
       "y F U R U' R' F' U F R U R' U' F'",
       "y' f R U R' U' f' U' F R U R' U' F'"
+    ],
+    "badmephistoAlgs": [
+      "f R U R' U' f' U' F R U R' U' F'"
     ],
     "probability": 4
   },
@@ -618,6 +787,9 @@
       "y F U R U' R' F' U' F R U R' U' F'",
       "y' f R U R' U' f' U F R U R' U' F'"
     ],
+    "badmephistoAlgs": [
+      "f R U R' U' f' U F R U R' U' F'"
+    ],
     "probability": 4
   },
   {
@@ -629,6 +801,9 @@
     "alternates": [
       "F R' F' R2 r' U R U' R' U' M'",
       "y2 R U R' U R' F R F' U2 R' F R F'"
+    ],
+    "badmephistoAlgs": [
+      "R U R' U R' F R F' U2 R' F R F'"
     ],
     "probability": 4
   },
@@ -642,6 +817,9 @@
       "r U R' U R U2 r' r' U' R U' R' U2 r",
       "y R U2 R' R' F R F' U2 M' (U R U' r')"
     ],
+    "badmephistoAlgs": [
+      "F R U R' U F' y' U2 R' F R F'"
+    ],
     "probability": 4
   },
   {
@@ -652,6 +830,9 @@
     "videoAlg": "r' R U R U R' U' M' R' F R F'",
     "alternates": [
       "r' R U R U R' U' M' R' F R F'"
+    ],
+    "badmephistoAlgs": [
+      "M U R U R' U' M' R' F R F'"
     ],
     "probability": 4
   },
@@ -664,6 +845,9 @@
     "alternates": [
       "r U R' U' M2 U R U' R' U' M'",
       "r' R U (R U R' U') M2 U R U' r'"
+    ],
+    "badmephistoAlgs": [
+      "M U R U R' U' M2 U R U' r'"
     ],
     "probability": 1
   }

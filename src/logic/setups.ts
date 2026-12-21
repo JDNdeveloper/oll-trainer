@@ -45,11 +45,12 @@ function cachedCanonicalAfter(moves: Move[]): Pattern | null {
   return canonicalCache.get(key)!;
 }
 
-// Every alg the site knows: the video's, JPerm's alternates, and the person's current algs.
+// Every alg the site knows: the video's, JPerm's alternates, Badmephisto's algs, and the
+// person's current algs.
 function knownAlgs(current: CaseAlgInfo[]): Move[][] {
   const result: Move[][] = current.map((info) => info.moves);
   for (const ollCase of CASES) {
-    for (const text of [ollCase.videoAlg, ...ollCase.alternates]) {
+    for (const text of [ollCase.videoAlg, ...ollCase.alternates, ...ollCase.badmephistoAlgs]) {
       const parsed = parseAlg(text);
       if (!parsed.error) {
         result.push(parsed.moves);

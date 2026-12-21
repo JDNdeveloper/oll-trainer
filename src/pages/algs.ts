@@ -280,15 +280,21 @@ function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
     showCheck();
   });
   // Each choice drops its leading y rotations, so its diagram shows how the cube is held for it.
-  // Choices that are the same alg once the rotations are gone are listed once.
-  const choices: { text: string; isVideo: boolean }[] = [];
+  // Choices that are the same alg once the rotations are gone are listed once, labeled with the
+  // first source that has it, so the list order sets the label's precedence.
+  const choices: { text: string; source: string }[] = [];
   const seenMoves = new Set<string>();
-  for (const [index, original] of [ollCase.videoAlg, ...ollCase.alternates].entries()) {
+  const sourcedAlgs: [string, string][] = [
+    [ollCase.videoAlg, 'JPerm video'],
+    ...ollCase.alternates.map((alg): [string, string] => [alg, 'JPerm site']),
+    ...ollCase.badmephistoAlgs.map((alg): [string, string] => [alg, 'Badmephisto']),
+  ];
+  for (const [original, source] of sourcedAlgs) {
     const text = dropLeadingRotation(original);
     const key = formatMoves(parseAlg(text).moves);
     if (!seenMoves.has(key)) {
       seenMoves.add(key);
-      choices.push({ text, isVideo: index === 0 });
+      choices.push({ text, source });
     }
   }
   return h('div', { class: 'alg-editor' },
@@ -300,7 +306,7 @@ function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
     ),
     h('div', { class: 'alternates' },
       h('div', { class: 'muted' }, 'Pick an alg:'),
-      choices.map(({ text, isVideo }) => {
+      choices.map(({ text, source }) => {
         const pattern = checkAlg(text, ollCase.number).pattern;
         return h('button', {
           class: 'alternate',
@@ -311,7 +317,7 @@ function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
           },
         },
         pattern ? caseDiagram(pattern, 32) : null,
-        h('span', {}, isVideo ? `${text} (video)` : text));
+        h('span', {}, `${text} (${source})`));
       }),
     ),
   );
