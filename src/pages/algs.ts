@@ -134,7 +134,7 @@ function algsPage(render: () => void): HTMLElement {
             h('button', { class: 'group-toggle', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle },
               h('span', { class: 'group-caret' }, collapsed ? '▸' : '▾'),
               group,
-              h('span', { class: 'group-counts' }, STATUSES.map((status) =>
+              h('span', { class: 'group-counts' }, STATUSES.filter((status) => groupStatusCount(groupCases, status) > 0).map((status) =>
                 h('span', { class: `group-count ${status}`, title: `${groupStatusCount(groupCases, status)} ${status}` }, `${groupStatusCount(groupCases, status)}`))),
             ),
             h('a', { class: 'group-video', href: '#', onclick: (event: Event) => {
