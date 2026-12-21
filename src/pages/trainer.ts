@@ -7,10 +7,12 @@ import { makeSetup, prepareOllSetups, type CaseAlgInfo, type Setup, type SetupSt
 import { checkAlg } from '../logic/algs.ts';
 import type { Pattern } from '../cube/oll.ts';
 import { casesLeftInRound } from '../logic/rotation.ts';
+import { algSource } from '../logic/sources.ts';
 import { caseStats } from '../logic/stats.ts';
 import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
 import { formatTime, h, icon, svgElement } from '../ui/dom.ts';
+import { algEditor, rotateButtons, setSourcePill, type AlgEditor } from '../ui/editor.ts';
 import { isVideoModalOpen, openVideoModal, videoEmbed } from '../ui/video.ts';
 
 interface Attempt {
@@ -20,7 +22,8 @@ interface Attempt {
   savedTime?: { id: string; milliseconds: number };
 }
 
-type Phase = 'ready' | 'holding' | 'armed' | 'running' | 'stopped';
+// A solve ends as 'stopped', where its time can be saved, or as 'failed', where it cannot.
+type Phase = 'ready' | 'holding' | 'armed' | 'running' | 'stopped' | 'failed';
 
 const HOLD_MILLISECONDS = 1000;
 
@@ -34,6 +37,11 @@ const trainer = {
   startedAt: 0,
   elapsed: 0,
   revealed: false,
+  // The open editor for the current case's alg. It is kept between renders so typed text survives.
+  editor: undefined as AlgEditor | undefined,
+  // The case as the alg in the open editor solves it, or undefined when that alg does not solve the
+  // case. It only applies while the editor is open.
+  editorPattern: undefined as Pattern | undefined,
   holdTimer: undefined as number | undefined,
   // True while the press that stopped the timer is still held, so its release does nothing.
   stopPressHeld: false,
@@ -50,8 +58,8 @@ function algsKey(infos: CaseAlgInfo[]): string {
 
 // Remakes the setup of every attempt without a saved solve when a custom alg or orientation has
 // changed since the setups were made, so setups always perform the person's current algs. Attempts
-// with a saved solve keep the setup that was actually done.
-function refreshStaleSetups(): void {
+// with a saved solve keep the setup that was actually done, and so does the attempt given as keep.
+function refreshStaleSetups(keep?: Attempt): void {
   const infos = currentAlgInfos();
   const key = algsKey(infos);
   if (key === trainer.algsKey) {
@@ -59,7 +67,7 @@ function refreshStaleSetups(): void {
   }
   trainer.algsKey = key;
   for (const attempt of trainer.history) {
-    if (!attempt.savedTime) {
+    if (!attempt.savedTime && attempt !== keep) {
       attempt.setup = makeSetup(store.settings.setupMode, attempt.caseNumber, infos);
     }
   }
@@ -106,11 +114,16 @@ function nextWouldRepeat(): boolean {
   return trainer.index === trainer.history.length - 1 && pool.length === 1 && pool[0] === currentAttempt()?.caseNumber;
 }
 
+function solveEnded(): boolean {
+  return trainer.phase === 'stopped' || trainer.phase === 'failed';
+}
+
 function resetSolve(): void {
   window.clearTimeout(trainer.holdTimer);
   trainer.phase = 'ready';
   trainer.elapsed = 0;
   trainer.revealed = false;
+  trainer.editor = undefined;
   trainer.stopPressHeld = false;
 }
 
@@ -157,6 +170,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
   };
   const startTimer = () => {
     trainer.phase = 'running';
+    trainer.editor = undefined;
     trainer.startedAt = performance.now();
     render();
     const tick = () => {
@@ -184,6 +198,17 @@ export function renderTrainerPage(root: HTMLElement): () => void {
       trainer.stopPressHeld = true;
       return;
     }
+    render();
+  };
+  // Ends the running solve as a failure. It never moves on by itself, even when stopping the timer
+  // does, so the answer can be studied before a retry.
+  const failSolve = () => {
+    if (trainer.phase !== 'running') {
+      return;
+    }
+    trainer.elapsed = performance.now() - trainer.startedAt;
+    trainer.phase = 'failed';
+    cancelAnimationFrame(frame);
     render();
   };
   const pressStart = () => {
@@ -267,18 +292,57 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     }
   };
   const toggleReveal = () => {
-    if (trainer.phase === 'running' || trainer.phase === 'stopped') {
+    if (trainer.phase === 'running' || solveEnded()) {
       return;
     }
     trainer.revealed = !trainer.revealed;
+    trainer.editor = undefined;
+    render();
+  };
+  const setCustomAlg = (customAlg: string | undefined) => {
+    const attempt = currentAttempt();
+    if (!attempt || trainer.phase === 'running') {
+      return;
+    }
+    algChangedOnTrainer = true;
+    try {
+      store.setCustomAlg(attempt.caseNumber, customAlg);
+    } finally {
+      algChangedOnTrainer = false;
+    }
+  };
+  const editAlg = () => {
+    const attempt = currentAttempt();
+    if (!attempt || trainer.phase === 'running') {
+      return;
+    }
+    const ollCase = getCase(attempt.caseNumber);
+    trainer.editorPattern = undefined;
+    trainer.editor = algEditor(ollCase, {
+      onSave: (customAlg) => {
+        trainer.editor = undefined;
+        setCustomAlg(customAlg);
+      },
+      onCancel: () => {
+        trainer.editor = undefined;
+        render();
+      },
+      onTextChange: (text, pattern) => {
+        setSourcePill(layout.sourcePill, algSource(ollCase, text));
+        trainer.editorPattern = pattern;
+        render();
+      },
+    });
     render();
   };
 
-  actions = { goNext, goPrevious, goTo, pressStart, pressEnd, markSuccess, retry, toggleReveal, setStatus, render };
+  actions = { goNext, goPrevious, goTo, pressStart, pressEnd, markSuccess, retry, toggleReveal, setStatus, setCustomAlg, editAlg, render };
 
   const isTyping = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement | null;
-    return !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+    return !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT'
+      // Keys pressed on the alg editor's buttons activate those buttons instead of the shortcuts.
+      || !!trainer.editor?.editor.contains(target) || !!trainer.editor?.picker.contains(target));
   };
   // Restarts the answer's clip, but only while the answer's video is showing.
   const replayClip = () => {
@@ -294,6 +358,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     const handlers: Record<string, () => void> = {
       ' ': pressStart,
       Enter: markSuccess,
+      Escape: failSolve,
       r: retry,
       R: retry,
       h: toggleReveal,
@@ -363,7 +428,9 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     if (trainer.phase === 'running') {
       return;
     }
-    refreshStaleSetups();
+    // The person may already have done the current setup on their cube. It still creates the case
+    // after an alg or orientation change made on this page, so it stays as it is.
+    refreshStaleSetups(algChangedOnTrainer ? currentAttempt() : undefined);
     const newPoolKey = selectedCases().join(',');
     // A status changed on this page only affects which cases come up next. The attempts already
     // in the history, including the current one, stay even if their cases left the pool.
@@ -381,7 +448,8 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     cancelAnimationFrame(frame);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
-    if (trainer.phase !== 'stopped') {
+    trainer.editor = undefined;
+    if (!solveEnded()) {
       resetSolve();
     }
   };
@@ -397,12 +465,18 @@ let actions: {
   retry: () => void;
   toggleReveal: () => void;
   setStatus: (status: Status) => void;
+  setCustomAlg: (customAlg: string | undefined) => void;
+  editAlg: () => void;
   render: () => void;
 };
 
 // True while the trainer itself changes the current case's status, so the store listener in
 // renderTrainerPage keeps the history as it is.
 let statusChangedOnTrainer = false;
+
+// True while the trainer itself changes the current case's alg or orientation, so the store listener
+// in renderTrainerPage keeps the current attempt's setup.
+let algChangedOnTrainer = false;
 
 // Runs a button's action and takes focus off the button, so Space keeps controlling the timer.
 function button(label: string | (Node | string)[], onClick: () => void, attributes: Record<string, string | boolean> = {}): HTMLButtonElement {
@@ -426,6 +500,8 @@ interface TrainerLayout {
   hiddenAnswer: HTMLElement;
   answer: HTMLElement;
   answerInfo: HTMLElement;
+  // The source of the answer's alg. It follows the text in the alg editor while that is open.
+  sourcePill: HTMLElement;
   video: HTMLElement;
   answerButtons: HTMLElement;
 }
@@ -434,13 +510,14 @@ function trainerLayout(): TrainerLayout {
   const main = h('div', { class: 'attempt-main' });
   const hiddenAnswer = h('div', { class: 'answer hidden-answer' });
   const answerInfo = h('div', { class: 'answer-info' });
+  const sourcePill = h('span');
   const video = h('div', { class: 'video-slot' });
   const answerButtons = h('div', { class: 'inline-buttons' });
   const answer = h('div', { class: 'answer' }, answerInfo, video, answerButtons);
   const attempt = h('div', { class: 'attempt' }, main, h('aside', { class: 'attempt-side' }, hiddenAnswer, answer));
   const controls = h('div');
   const content = h('div');
-  return { page: h('div', { class: 'trainer-page' }, controls, content), controls, content, attempt, main, hiddenAnswer, answer, answerInfo, video, answerButtons };
+  return { page: h('div', { class: 'trainer-page' }, controls, content), controls, content, attempt, main, hiddenAnswer, answer, answerInfo, sourcePill, video, answerButtons };
 }
 
 function renderTrainer(layout: TrainerLayout, render: () => void): void {
@@ -457,7 +534,7 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
   }
   layout.main.replaceChildren(...mainView(attempt));
 
-  const showAnswer = trainer.revealed || trainer.phase === 'stopped';
+  const showAnswer = trainer.revealed || solveEnded();
   layout.hiddenAnswer.hidden = showAnswer;
   layout.answer.hidden = !showAnswer;
   const videoKey = showAnswer ? String(attempt.caseNumber) : '';
@@ -467,12 +544,16 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
   }
   if (showAnswer) {
     const alg = currentAlg(attempt.caseNumber);
-    layout.answerInfo.replaceChildren(...answerInfo(attempt));
+    // Moving the open editor in the page would take focus out of its text box, so it stays in place.
+    if (!trainer.editor || !layout.answerInfo.contains(trainer.editor.editor)) {
+      setSourcePill(layout.sourcePill, algSource(getCase(attempt.caseNumber), alg.text));
+      layout.answerInfo.replaceChildren(...answerInfo(attempt, layout.sourcePill));
+    }
     layout.answerButtons.replaceChildren(
       button('⤢ Larger video', () => openVideoModal(getCase(attempt.caseNumber), alg.text)),
       // A new iframe starts back at the case's timestamp, and autoplay restarts it right away.
       button([icon('replay'), 'Replay clip (C)'], () => layout.video.replaceChildren(videoEmbed(getCase(attempt.caseNumber), true))),
-      ...(trainer.revealed && trainer.phase !== 'stopped' ? [button('Hide (H)', actions.toggleReveal)] : []),
+      ...(trainer.revealed && !solveEnded() ? [button('Hide (H)', actions.toggleReveal)] : []),
     );
   } else {
     layout.hiddenAnswer.replaceChildren(
@@ -627,20 +708,33 @@ function setupView(setup: Setup): HTMLElement {
   );
 }
 
+// True on phones and tablets, where the timer is tapped. Elsewhere only Space controls it, so a
+// stray click cannot start or stop a solve.
+function isTouchDevice(): boolean {
+  return window.matchMedia('(pointer: coarse)').matches;
+}
+
 function timerView(): HTMLElement {
   const phase = trainer.phase;
+  const tappable = isTouchDevice();
+  const holdHint = tappable ? 'Hold here for 1 second, then release to start' : 'Hold Space for 1 second, then release to start';
+  const startHint = tappable ? 'Tap here to start' : 'Press Space to start';
   const hint = {
-    ready: store.settings.holdToStart ? 'Hold Space (or press here) for 1 second, then release to start' : 'Press Space or tap here to start',
+    ready: store.settings.holdToStart ? holdHint : startHint,
     holding: 'Keep holding…',
     armed: 'Release to start',
-    running: 'Press Space or tap to stop',
+    running: tappable ? 'Tap to stop' : 'Press Space to stop. Escape ends the solve as failed.',
     stopped: '✓ Success (Enter) saves the time. Retry (R) redoes the case.',
+    failed: 'Failed, so the time is not saved. Retry (R) redoes the case.',
   }[phase];
   const shown = phase === 'ready' || phase === 'holding' || phase === 'armed' ? 0 : trainer.elapsed;
-  const area = h('div', { class: `timer phase-${phase}`, role: 'button', tabindex: '-1', 'aria-label': 'Timer' },
+  const area = h('div', { class: `timer phase-${phase} ${tappable ? 'tappable' : ''}`, role: tappable ? 'button' : 'group', 'aria-label': 'Timer' },
     h('div', { class: 'timer-display' }, formatTime(shown)),
     h('div', { class: 'timer-hint' }, hint),
   );
+  if (!tappable) {
+    return area;
+  }
   area.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     actions.pressStart();
@@ -653,13 +747,29 @@ function timerView(): HTMLElement {
   return area;
 }
 
-function answerInfo(attempt: Attempt): HTMLElement[] {
+// The answer's alg, which opens the editor when clicked, or the editor while it is open.
+function answerAlg(text: string, invalid: boolean): HTMLElement[] {
+  if (trainer.editor) {
+    return [trainer.editor.editor, trainer.editor.picker];
+  }
+  const className = `alg-text answer-alg ${invalid ? 'invalid' : ''}`;
+  // A revealed alg can be read during the solve, so it is plain text then rather than a dimmed,
+  // disabled button.
+  return trainer.phase === 'running'
+    ? [h('div', { class: className }, text)]
+    : [button(text, actions.editAlg, { class: className, title: 'Click to edit' })];
+}
+
+function answerInfo(attempt: Attempt, sourcePill: HTMLElement): HTMLElement[] {
   const alg = currentAlg(attempt.caseNumber);
   const stats = caseStats(store.times(attempt.caseNumber));
   return [
-    h('div', { class: 'answer-title' }, `OLL ${attempt.caseNumber}`, h('span', { class: 'muted' }, ` · ${getCase(attempt.caseNumber).group}`)),
-    h('div', { class: `answer-alg ${alg.check.error ? 'invalid' : ''}` }, alg.text),
-    ...(alg.check.error ? [h('div', { class: 'error' }, `${alg.check.error}. Setups use the video's alg.`)] : []),
+    h('div', { class: 'answer-title' },
+      h('span', {}, `OLL ${attempt.caseNumber}`, h('span', { class: 'muted' }, ` · ${getCase(attempt.caseNumber).group}`)),
+      sourcePill,
+    ),
+    ...answerAlg(alg.text, alg.check.error !== undefined),
+    ...(alg.check.error && !trainer.editor ? [h('div', { class: 'error' }, `${alg.check.error}. Setups use the video's alg.`)] : []),
     h('div', { class: 'stats-line' },
       h('span', {}, 'Best ', h('b', {}, formatTime(stats.best))),
       stats.averageOfTwelve !== undefined
@@ -730,6 +840,8 @@ function historyStrip(): HTMLElement {
 
 function mainView(attempt: Attempt): HTMLElement[] {
   const alg = currentAlg(attempt.caseNumber);
+  // The diagram previews the orientation of the alg in the open editor.
+  const pattern = (trainer.editor && trainer.editorPattern) ?? alg.pattern;
   const navigation = h('div', { class: 'trainer-buttons' },
     button('◀ Prev', actions.goPrevious, { disabled: trainer.index <= 0 || trainer.phase === 'running', title: 'Previous attempt (Left arrow)' }),
     button('Retry', actions.retry, {
@@ -748,11 +860,13 @@ function mainView(attempt: Attempt): HTMLElement[] {
   );
   return [
     historyStrip(),
-    h('div', { class: 'target' }, caseDiagram(alg.pattern, 168)),
+    h('div', { class: 'target' }, caseDiagram(pattern, 168)),
+    // Turning the diagram rewrites the alg, which would leave an open editor showing the old one.
+    rotateButtons(getCase(attempt.caseNumber), actions.setCustomAlg, trainer.phase === 'running' || trainer.editor !== undefined),
     setupView(attempt.setup),
     timerView(),
     navigation,
     status,
-    h('div', { class: 'shortcut-hint muted' }, 'Space: timer · Enter: success · R: retry · H: reveal · S: status · ←/→: previous/next'),
+    h('div', { class: 'shortcut-hint muted' }, 'Space: timer · Enter: success · Esc: fail · R: retry · H: reveal · S: status · ←/→: previous/next'),
   ];
 }

@@ -13,7 +13,7 @@ The site is a static Vite and TypeScript app with no framework and no backend. A
 | `src/logic/` | Alg checks, setup sequences, stats, and the current alg for each case. |
 | `src/state/store.ts` | Saved data, export, import and reset. |
 | `src/pages/` | The Algs, Train and Settings pages. |
-| `src/ui/` | DOM helpers, case diagrams and video embeds. |
+| `src/ui/` | DOM helpers, case diagrams, the alg and orientation controls, and video embeds. |
 | `scripts/` | The script that builds `cases.json`, and its inputs. |
 | `tests/` | Vitest tests for the simulator and setups. |
 
@@ -40,7 +40,7 @@ Both modes ignore how the top layer ends up turned and never add U turns.
 
 ## Trainer history
 
-Each attempt stores its case and its setup when it is created, so going back shows exactly the same attempt. Going forward replays later attempts before a new one is made. Saving a time on an attempt that already has one replaces it, which lets a person go back and redo a bad solve. Switching setup modes rebuilds the setup of every attempt without a saved time.
+Each attempt stores its case and its setup when it is created, so going back shows exactly the same attempt. Going forward replays later attempts before a new one is made. Saving a time on an attempt that already has one replaces it, which lets a person go back and redo a bad solve. Switching setup modes rebuilds the setup of every attempt without a saved time. So does changing an alg or orientation, except that a change made on the Train page keeps the current attempt's setup. That setup still creates the case, and the person may already have done it on their cube.
 
 The rotation weighting works out which cases are left in the current round by replaying the history, so it needs no state of its own. A case counts once it has been shown, even if it was skipped. The history is not saved, so reloading the page starts a new round.
 

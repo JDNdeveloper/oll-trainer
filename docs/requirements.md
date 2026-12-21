@@ -20,6 +20,7 @@ A static site for learning and drilling the 57 OLL cases. It is inspired by http
     -   After entry, the alg is simulated to check that it solves the case (ignoring top-layer rotation). An alg that fails is still saved but shown in red.
     -   The alg box wraps onto more lines so the whole alg is always visible.
     -   The editor lists the video's alg, JPerm's alternates and Badmephisto's algs to pick from, each with a small diagram showing how the cube is held for it. Each is labeled with one source in a colored pill: "JPerm video", "JPerm site" or "Badmephisto". An alg from more than one source gets the first of these that has it.
+    -   While the editor is open, the case's diagram turns to match the alg picked or typed, and canceling turns it back.
     -   A leading `y` rotation is dropped from picked and saved algs, and the diagram turns to match, so the alg starts with its first turn.
 -   **Custom orientation:** Each case's diagram can be turned so it matches how you hold the cube before the alg. Turning it adds a U turn to the start of the alg, so the alg always matches the diagram. The default orientation matches the video's alg. Every diagram, alg, and setup sequence on the site uses the custom orientation.
 -   **Stats:** Each case shows its best time, its ao12 (average of the last 12 solves, dropping the best and worst), and its solve count. The list can be sorted by slowest.
@@ -48,11 +49,13 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 
 -   The alg and the video stay hidden until the solve is finished.
 -   You can reveal the alg and video without solving, with a button or keyboard shortcut, to make learning easier.
--   **Timer:** By default, tapping Space (or tapping the timer on touch screens) starts the timer and tapping again stops it. A setting (off by default) instead requires holding for at least 1 second and then releasing to start.
+-   **Timer:** By default, tapping Space (or tapping the timer on phones and tablets) starts the timer and tapping again stops it. On desktop, clicking the timer does nothing. A setting (off by default) instead requires holding for at least 1 second and then releasing to start.
+-   **Failing a solve:** Escape ends a running solve early as a failure. The alg and video appear as after any solve, but the time cannot be saved, so Success is unavailable. You retry the case or move to another attempt. The trainer stays on the failed attempt even when stopping the timer is set to go straight to the next case.
 -   After a solve, the trainer shows the alg and the video, which starts at the case's timestamp. One button opens the video in the large overlay, and another replays the clip from the case's timestamp.
 -   By default, the trainer never moves on by itself. You mark the solve as a success (button or shortcut) to save the time and move on, or retry the same case. A setting (off by default) skips the Success step: stopping the timer saves the time and goes straight to the next case. A retried attempt's time is discarded. Retrying an earlier attempt that has a saved time deletes that time.
 -   **History:** Left and Right arrow keys move to the previous and next attempts. Going back always returns to the exact earlier case and setup, so you can redo a solve you did wrong. Going forward through the history replays the same cases before any new random case is generated. When only one case is selected, Next does nothing at the end of the history, since a new attempt would look the same. Success still saves the time and starts a new attempt of that case.
 -   **Status:** A selector under the trainer buttons shows the current case's status and changes it. Changing it only affects which cases come up next: the current case and every attempt in the history stay, even if the new status takes the case out of the practice pool.
+-   **Alg and orientation:** Buttons under the case's diagram turn it, and clicking the alg shown with the answer opens the same editor as the alg page. The alg's source pill is at the top right of the answer. Both save the change for the whole site and keep the current attempt's setup. They are unavailable while the timer runs, and the diagram cannot be turned while the editor is open.
 -   **History strip:** A strip above the case shows the last 5 attempts as small, dimmed diagrams with their saved times. Clicking one goes back to it.
 
 ### Keyboard shortcuts
@@ -66,7 +69,7 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 | S           | Cycle the current case's status          |
 | Left, Right | Previous or next attempt                 |
 | C           | Replay the open video's clip             |
-| Escape      | Close the video overlay                  |
+| Escape      | End a running solve as a failure, or close the video overlay if it is open |
 
 ## Data and settings
 

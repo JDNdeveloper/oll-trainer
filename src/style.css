@@ -928,6 +928,9 @@ button:has(> .icon) {
   border: 1px solid var(--border);
   user-select: none;
   -webkit-user-select: none;
+}
+
+.timer.tappable {
   touch-action: none;
   cursor: pointer;
 }
@@ -955,6 +958,10 @@ button:has(> .icon) {
 
 .timer.phase-stopped .timer-display {
   color: var(--yellow);
+}
+
+.timer.phase-failed .timer-display {
+  color: var(--danger);
 }
 
 .trainer-buttons {
@@ -1014,6 +1021,9 @@ button:has(> .icon) {
 }
 
 .answer-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 700;
   font-size: 1.1rem;
 }

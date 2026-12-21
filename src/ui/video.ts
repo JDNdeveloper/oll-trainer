@@ -74,6 +74,8 @@ export function openVideoModal(ollCase: OllCase, caption?: string): void {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault();
+      // The overlay can be open during a solve, and the trainer's own Escape shortcut would fail it.
+      event.stopPropagation();
       close();
     } else if ((event.key === 'c' || event.key === 'C') && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
