@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { formatMoves, invertMoves, parseAlg } from '../src/cube/notation.ts';
+import { applyMoves, solvedCube, normalizeOrientation, isFirstTwoLayersSolved } from '../src/cube/cube.ts';
+import { patternAfterMoves, SOLVED_PATTERN } from '../src/cube/oll.ts';
+import { CASES } from '../src/data/cases.ts';
+import { caseForPattern, checkAlg, rotateAlg } from '../src/logic/algs.ts';
+
+describe('parseAlg', () => {
+  it('accepts brackets, curly primes, wide notation and the capital I spelling of l', () => {
+    const result = parseAlg("(Rw U R’ U') I2' R2'");
+    expect(result.error).toBeUndefined();
+    expect(formatMoves(result.moves)).toBe("r U R' U' l2 R2");
+  });
+
+  it('accepts moves written without spaces', () => {
+    expect(formatMoves(parseAlg("RUR'U'").moves)).toBe("R U R' U'");
+  });
+
+  it('reports text that is not a move', () => {
+    expect(parseAlg('R U Q').error).toMatch(/Unrecognized/);
+  });
+});
+
+describe('cube simulator', () => {
+  it('returns to solved after six sexy moves', () => {
+    const moves = parseAlg("R U R' U' R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'").moves;
+    expect(patternAfterMoves(moves)).toBe(SOLVED_PATTERN);
+  });
+
+  it('treats wide moves as a face turn plus a slice', () => {
+    const wide = normalizeOrientation(applyMoves(solvedCube(), parseAlg("r U r'").moves));
+    const split = normalizeOrientation(applyMoves(solvedCube(), parseAlg("R M' U M R'").moves));
+    expect(JSON.stringify(wide.map((s) => s.color + s.position + s.normal).sort())).toBe(
+      JSON.stringify(split.map((s) => s.color + s.position + s.normal).sort()),
+    );
+  });
+
+  it('keeps F2L solved for every video alg', () => {
+    for (const ollCase of CASES) {
+      const state = applyMoves(solvedCube(), invertMoves(parseAlg(ollCase.videoAlg).moves));
+      expect(isFirstTwoLayersSolved(normalizeOrientation(state))).toBe(true);
+    }
+  });
+});
+
+describe('checkAlg', () => {
+  it('accepts every alternate alg for its case', () => {
+    for (const ollCase of CASES) {
+      for (const alg of ollCase.alternates) {
+        expect(checkAlg(alg, ollCase.number).error).toBeUndefined();
+      }
+    }
+  });
+
+  it('names the case an alg actually solves', () => {
+    expect(checkAlg("R U R' U R U2 R'", 26).error).toMatch(/solves OLL 27/);
+  });
+
+  it('keeps an alg valid after rotating it', () => {
+    const rotated = rotateAlg("R U R' U R U2 R'", 1);
+    expect(rotated).toBe("U' R U R' U R U2 R'");
+    expect(checkAlg(rotated, 27).error).toBeUndefined();
+    expect(rotateAlg(rotated, -1)).toBe("R U R' U R U2 R'");
+  });
+
+  it('maps a pattern back to its case', () => {
+    const pattern = patternAfterMoves(invertMoves(parseAlg("F R U R' U' F'").moves));
+    expect(caseForPattern(pattern)).toBe(45);
+  });
+});
