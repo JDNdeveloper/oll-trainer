@@ -27,6 +27,8 @@ After an alg runs, the cube is turned back so its centers are in place, since wi
 
 The alg defines the orientation. A case's diagram is always the pattern its alg solves, found by running the alg backwards on a solved cube. Turning the diagram adds a U turn to the start of the alg (merging with one already there), which keeps the alg and the diagram in step everywhere without storing a separate rotation.
 
+A leading `y` rotation is dropped when an alg is picked or saved. Since the diagram comes from the alg, it turns to show the case the way the cube is held after the rotation, and no separate step is needed to keep them in step.
+
 A custom alg is checked when entered. A failing alg is saved and shown in red with the reason (it does not parse, it breaks F2L, or it solves another case). Setups and diagrams fall back to the video's alg until it is fixed.
 
 ## Setup sequences

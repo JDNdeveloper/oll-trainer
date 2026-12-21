@@ -3,7 +3,7 @@
 import { CASES, GROUPS, casesInGroup, type OllCase } from '../data/cases.ts';
 import { store, STATUSES, type Status } from '../state/store.ts';
 import { currentAlg } from '../logic/current.ts';
-import { checkAlg, rotateAlg } from '../logic/algs.ts';
+import { checkAlg, dropLeadingRotation, rotateAlg } from '../logic/algs.ts';
 import { caseStats, slownessKey } from '../logic/stats.ts';
 import { caseDiagram } from '../ui/diagram.ts';
 import { formatTime, h } from '../ui/dom.ts';
@@ -233,22 +233,30 @@ function normalizedCustom(ollCase: OllCase, text: string): string | undefined {
 function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
   const alg = currentAlg(ollCase.number);
   const message = h('div', { class: 'editor-message' });
-  const input = h('input', {
+  // A textarea wraps long algs onto more lines, so the whole alg stays visible while editing.
+  const input = h('textarea', {
     class: 'alg-input',
-    type: 'text',
-    value: alg.text,
+    rows: '1',
     spellcheck: 'false',
     autocapitalize: 'off',
     autocomplete: 'off',
     'aria-label': `Alg for OLL ${ollCase.number}`,
   });
+  input.value = alg.text;
+  // Grows the box to fit every line of the alg. The height includes the borders (the page uses
+  // border-box sizing) and scrollHeight does not, so the border width is added back.
+  const fitHeight = () => {
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+  };
   const showCheck = () => {
+    fitHeight();
     const check = checkAlg(input.value, ollCase.number);
     message.textContent = check.error ?? '✓ Solves this case';
     message.className = `editor-message ${check.error ? 'error' : 'ok'}`;
   };
   const save = () => {
-    store.setCustomAlg(ollCase.number, normalizedCustom(ollCase, input.value));
+    store.setCustomAlg(ollCase.number, normalizedCustom(ollCase, dropLeadingRotation(input.value.replace(/\s+/g, ' ').trim())));
     pageState.editing = undefined;
     render();
   };
@@ -259,6 +267,8 @@ function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
   input.addEventListener('input', showCheck);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
+      // Enter saves instead of adding a line, since the lines only wrap a single alg.
+      event.preventDefault();
       save();
     } else if (event.key === 'Escape') {
       cancel();
@@ -269,7 +279,18 @@ function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
     input.select();
     showCheck();
   });
-  const choices = [ollCase.videoAlg, ...ollCase.alternates.filter((text) => formatMoves(parseAlg(text).moves) !== formatMoves(parseAlg(ollCase.videoAlg).moves))];
+  // Each choice drops its leading y rotations, so its diagram shows how the cube is held for it.
+  // Choices that are the same alg once the rotations are gone are listed once.
+  const choices: { text: string; isVideo: boolean }[] = [];
+  const seenMoves = new Set<string>();
+  for (const [index, original] of [ollCase.videoAlg, ...ollCase.alternates].entries()) {
+    const text = dropLeadingRotation(original);
+    const key = formatMoves(parseAlg(text).moves);
+    if (!seenMoves.has(key)) {
+      seenMoves.add(key);
+      choices.push({ text, isVideo: index === 0 });
+    }
+  }
   return h('div', { class: 'alg-editor' },
     input,
     message,
@@ -279,14 +300,19 @@ function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
     ),
     h('div', { class: 'alternates' },
       h('div', { class: 'muted' }, 'Pick an alg:'),
-      choices.map((text, index) => h('button', {
-        class: 'alternate',
-        onclick: () => {
-          input.value = text;
-          showCheck();
-          input.focus();
+      choices.map(({ text, isVideo }) => {
+        const pattern = checkAlg(text, ollCase.number).pattern;
+        return h('button', {
+          class: 'alternate',
+          onclick: () => {
+            input.value = text;
+            showCheck();
+            input.focus();
+          },
         },
-      }, index === 0 ? `${text} (video)` : text)),
+        pattern ? caseDiagram(pattern, 32) : null,
+        h('span', {}, isVideo ? `${text} (video)` : text));
+      }),
     ),
   );
 }

@@ -374,6 +374,9 @@ main {
   background: var(--bg);
   color: var(--text);
   width: 100%;
+  resize: none;
+  overflow: hidden;
+  line-height: 1.4;
 }
 
 .editor-message {
@@ -397,10 +400,17 @@ main {
 }
 
 .alternate {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 0.8rem;
   text-align: left;
   padding: 0.25rem 0.5rem;
+}
+
+.alternate .diagram {
+  flex: none;
 }
 
 .case-actions {

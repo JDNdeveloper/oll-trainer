@@ -3,7 +3,7 @@ import { formatMoves, invertMoves, parseAlg, toFaceTurns } from '../src/cube/not
 import { applyMoves, solvedCube, normalizeOrientation, isFirstTwoLayersSolved } from '../src/cube/cube.ts';
 import { patternAfterMoves, SOLVED_PATTERN } from '../src/cube/oll.ts';
 import { CASES } from '../src/data/cases.ts';
-import { caseForPattern, checkAlg, rotateAlg } from '../src/logic/algs.ts';
+import { caseForPattern, checkAlg, dropLeadingRotation, rotateAlg } from '../src/logic/algs.ts';
 
 describe('parseAlg', () => {
   it('accepts brackets, curly primes, wide notation and the capital I spelling of l', () => {
@@ -75,6 +75,23 @@ describe('checkAlg', () => {
     expect(rotated).toBe("U' R U R' U R U2 R'");
     expect(checkAlg(rotated, 27).error).toBeUndefined();
     expect(rotateAlg(rotated, -1)).toBe("R U R' U R U2 R'");
+  });
+
+  it('keeps every alternate alg valid after dropping its leading rotations', () => {
+    for (const ollCase of CASES) {
+      for (const alg of ollCase.alternates) {
+        const dropped = dropLeadingRotation(alg);
+        expect(parseAlg(dropped).moves[0]?.base).not.toBe('y');
+        expect(checkAlg(dropped, ollCase.number).error).toBeUndefined();
+      }
+    }
+  });
+
+  it('drops leading rotations while keeping the rest of the text as typed', () => {
+    expect(dropLeadingRotation("y2 r' U2 (R U R' U') R")).toBe("r' U2 (R U R' U') R");
+    expect(dropLeadingRotation("y y’ R U R'")).toBe("R U R'");
+    expect(dropLeadingRotation("(y R U R')")).toBe("R U R'");
+    expect(dropLeadingRotation("R U R' y")).toBe("R U R' y");
   });
 
   it('maps a pattern back to its case', () => {

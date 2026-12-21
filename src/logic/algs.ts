@@ -78,6 +78,26 @@ export function rotateAlg(text: string, turns: number): string {
   return `${formatMoves([lead])} ${text.trim()}`;
 }
 
+// Drops the y rotations an alg starts with. The diagram is the pattern the alg solves, so it turns to
+// show the case the way the cube is held after the rotation, and the alg starts with its first turn.
+export function dropLeadingRotation(text: string): string {
+  const parsed = parseAlg(text);
+  if (parsed.error || parsed.moves[0]?.base !== 'y') {
+    return text;
+  }
+  const normalized = text.replace(/[’‘′`´]/g, "'");
+  // Keeps the rest of the user's text (and its brackets) as typed when the rotations are not inside a bracket.
+  const match = /^(\s*y\s*(\d*)('?)(\d*))+\s*/.exec(normalized);
+  if (match) {
+    const rest = normalized.slice(match[0].length);
+    if (parseAlg(rest).moves[0]?.base !== 'y') {
+      return rest.trim();
+    }
+  }
+  const firstTurn = parsed.moves.findIndex((move) => move.base !== 'y');
+  return formatMoves(firstTurn === -1 ? [] : parsed.moves.slice(firstTurn));
+}
+
 export function patternRotations(pattern: Pattern): Pattern[] {
   return [0, 1, 2, 3].map((turns) => rotatePattern(pattern, turns));
 }
