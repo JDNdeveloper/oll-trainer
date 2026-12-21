@@ -127,6 +127,15 @@ nav a.active {
   background: var(--panel-2);
 }
 
+nav a:hover:not(.active) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+nav a.active:hover {
+  filter: brightness(1.25);
+}
+
 main {
   max-width: 1200px;
   margin: 0 auto;
@@ -153,6 +162,15 @@ main {
 .segmented .segment.active {
   background: var(--panel-2);
   color: var(--text);
+}
+
+.segmented .segment:hover:not(:disabled):not(.active) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+.segmented .segment.active:hover:not(:disabled) {
+  filter: brightness(1.25);
 }
 
 .algs-page .segmented .segment {
@@ -245,6 +263,25 @@ main {
   border-color: var(--finished);
   background: rgba(47, 179, 107, 0.18);
   color: var(--finished);
+}
+
+/* The generic button hover only changes the border, which the colored active filters override, so every filter brightens instead. */
+.status-filter:hover:not(:disabled) {
+  border-color: var(--border);
+  opacity: 0.85;
+}
+
+.status-filter.active:hover:not(:disabled) {
+  opacity: 1;
+  filter: brightness(1.25);
+}
+
+.status-filter.learning.active:hover:not(:disabled) {
+  border-color: var(--learning);
+}
+
+.status-filter.finished.active:hover:not(:disabled) {
+  border-color: var(--finished);
 }
 
 .group-toggle {
