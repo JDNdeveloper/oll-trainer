@@ -1,7 +1,7 @@
 // Embeds of JPerm's OLL video, starting at one case's segment.
 
 import { VIDEO_ID, type OllCase } from '../data/cases.ts';
-import { h } from './dom.ts';
+import { h, icon } from './dom.ts';
 
 const EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
 
@@ -75,9 +75,25 @@ export function openVideoModal(ollCase: OllCase, caption?: string): void {
     if (event.key === 'Escape') {
       event.preventDefault();
       close();
+    } else if ((event.key === 'c' || event.key === 'C') && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      // The capture listener runs before the page's own shortcuts, and stopping the event keeps a
+      // page from also acting on it.
+      event.stopPropagation();
+      if (!event.repeat) {
+        replayClip();
+      }
     }
   };
   const closeButton = h('button', { class: 'video-modal-close', 'aria-label': 'Close video (Escape)', title: 'Close (Escape)', onclick: () => close() }, '✕');
+  let embed = videoEmbed(ollCase, true);
+  // A new iframe starts back at the case's timestamp, and autoplay restarts it right away.
+  const replayClip = () => {
+    const replacement = videoEmbed(ollCase, true);
+    embed.replaceWith(replacement);
+    embed = replacement;
+  };
+  const replayButton = h('button', { class: 'video-modal-replay', onclick: replayClip }, icon('replay'), 'Replay clip (C)');
   const modal = h(
     'div',
     {
@@ -98,9 +114,10 @@ export function openVideoModal(ollCase: OllCase, caption?: string): void {
         { class: 'video-modal-header' },
         h('span', { class: 'video-modal-title' }, `OLL ${ollCase.number}`),
         caption ? h('span', { class: 'video-modal-caption' }, caption) : null,
+        replayButton,
         closeButton,
       ),
-      videoEmbed(ollCase, true),
+      embed,
     ),
   );
   window.addEventListener('keydown', onKeyDown, true);

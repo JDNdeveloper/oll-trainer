@@ -516,10 +516,37 @@ main {
   align-items: center;
 }
 
+/* As wide as the diagram button above it (an 88px diagram and 4px of padding on each side), so the
+   rotate buttons are centered under the diagram. */
+.rotate-buttons {
+  width: 96px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
 .icon-button {
-  padding: 0.3rem 0.6rem;
-  font-size: 1.05rem;
+  /* A square box with the icon centered in it. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
   line-height: 1;
+}
+
+.icon-button .icon {
+  font-size: 1.3rem;
+  font-weight: 450;
+  /* Each rotate arrow is tilted 40 degrees the way it points. */
+  transform: rotate(-40deg);
+}
+
+/* The rotation comes first and the mirroring second, so the clockwise arrow tilts clockwise. */
+.icon-button .icon.mirrored {
+  transform: scaleX(-1) rotate(-40deg);
 }
 
 .video-button {
@@ -597,10 +624,52 @@ main {
   white-space: nowrap;
 }
 
-.video-modal-close {
+.video-modal-replay {
   margin-left: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.video-modal-close {
   font-size: 1.1rem;
   padding: 0.3rem 0.7rem;
+}
+
+/* Material Symbols Rounded (Apache License 2.0), cut down by Google Fonts to the replay icon. It is
+   a variable font, so any weight from 200 to 500 works. */
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  font-style: normal;
+  font-weight: 200 500;
+  font-display: block;
+  src: url('/fonts/material-symbols-replay.woff2') format('woff2');
+}
+
+.icon {
+  font-family: 'Material Symbols Rounded';
+  font-weight: 450;
+  font-style: normal;
+  font-size: 1.25em;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
+.icon.mirrored {
+  transform: scaleX(-1);
+}
+
+/* Lines an icon up with the button's label. The icon font centers each icon in its character box,
+   so centering the box centers the icon. */
+button:has(> .icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
 }
 
 [hidden] {

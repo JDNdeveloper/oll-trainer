@@ -9,7 +9,7 @@ import type { Pattern } from '../cube/oll.ts';
 import { caseStats } from '../logic/stats.ts';
 import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
-import { formatTime, h, svgElement } from '../ui/dom.ts';
+import { formatTime, h, icon, svgElement } from '../ui/dom.ts';
 import { isVideoModalOpen, openVideoModal, videoEmbed } from '../ui/video.ts';
 
 interface Attempt {
@@ -276,6 +276,13 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     const target = event.target as HTMLElement | null;
     return !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
   };
+  // Restarts the answer's clip, but only while the answer's video is showing.
+  const replayClip = () => {
+    const attempt = currentAttempt();
+    if (attempt && layout.video.dataset.caseNumber === String(attempt.caseNumber)) {
+      layout.video.replaceChildren(videoEmbed(getCase(attempt.caseNumber), true));
+    }
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (isTyping(event) || isVideoModalOpen() || event.metaKey || event.ctrlKey || event.altKey) {
       return;
@@ -289,6 +296,8 @@ export function renderTrainerPage(root: HTMLElement): () => void {
       H: toggleReveal,
       s: cycleStatus,
       S: cycleStatus,
+      c: replayClip,
+      C: replayClip,
       ArrowLeft: () => trainer.phase !== 'running' && goPrevious(),
       ArrowRight: () => {
         // Holding the key steps through the existing history but stops at its end, so a held key
@@ -392,7 +401,7 @@ let actions: {
 let statusChangedOnTrainer = false;
 
 // Runs a button's action and takes focus off the button, so Space keeps controlling the timer.
-function button(label: string, onClick: () => void, attributes: Record<string, string | boolean> = {}): HTMLButtonElement {
+function button(label: string | (Node | string)[], onClick: () => void, attributes: Record<string, string | boolean> = {}): HTMLButtonElement {
   return h('button', {
     ...attributes,
     onclick: (event: Event) => {
@@ -458,7 +467,7 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
     layout.answerButtons.replaceChildren(
       button('⤢ Larger video', () => openVideoModal(getCase(attempt.caseNumber), alg.text)),
       // A new iframe starts back at the case's timestamp, and autoplay restarts it right away.
-      button('↺ Restart video', () => layout.video.replaceChildren(videoEmbed(getCase(attempt.caseNumber), true))),
+      button([icon('replay'), 'Replay clip (C)'], () => layout.video.replaceChildren(videoEmbed(getCase(attempt.caseNumber), true))),
       ...(trainer.revealed && trainer.phase !== 'stopped' ? [button('Hide (H)', actions.toggleReveal)] : []),
     );
   } else {

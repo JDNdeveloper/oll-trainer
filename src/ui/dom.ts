@@ -36,6 +36,13 @@ function appendChildren(element: Element, children: (Child | Child[])[]): void {
   }
 }
 
+// An icon from the site's Material Symbols font, which draws an icon for its name as a ligature. The
+// font ships with the site, so the icon looks the same on every device, and it is drawn and smoothed
+// like text. Only the icons in public/fonts/ exist. A mirrored icon points the other way.
+export function icon(name: 'replay', mirrored = false): HTMLElement {
+  return h('span', { class: `icon ${mirrored ? 'mirrored' : ''}`, 'aria-hidden': 'true' }, name);
+}
+
 export function svgElement(tag: string, attributes: Record<string, string | number>): SVGElement {
   const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [name, value] of Object.entries(attributes)) {

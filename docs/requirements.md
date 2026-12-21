@@ -11,7 +11,7 @@ A static site for learning and drilling the 57 OLL cases. It is inspired by http
 
 ## Alg page
 
--   The alg page lists every case by group with its diagram, its alg, its status, and a video button. The video opens in a large overlay that starts at that case's timestamp, and Escape closes it. You can learn every case from this page alone.
+-   The alg page lists every case by group with its diagram, its alg, its status, and a video button. The video opens in a large overlay that starts at that case's timestamp, with a button that replays the clip from that timestamp, and Escape closes it. You can learn every case from this page alone.
 -   Each group on the alg page can be collapsed. The unlearned, learning and finished counts at the top are filter toggles, all on by default, that hide cases with the statuses turned off. The sort, filters and collapsed groups are remembered in this browser but are not part of export or import.
 -   **Status:** All cases start as unlearned. Clicking a case's diagram cycles its status: unlearned, then learning (yellow), then finished (green), then back to unlearned.
 -   **Trigger parentheses:** Algs are shown with their triggers in parentheses, as the video, JPerm's site and Badmephisto write them. A custom alg keeps whatever parentheses or brackets you type.
@@ -49,7 +49,7 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 -   The alg and the video stay hidden until the solve is finished.
 -   You can reveal the alg and video without solving, with a button or keyboard shortcut, to make learning easier.
 -   **Timer:** By default, tapping Space (or tapping the timer on touch screens) starts the timer and tapping again stops it. A setting (off by default) instead requires holding for at least 1 second and then releasing to start.
--   After a solve, the trainer shows the alg and the video, which starts at the case's timestamp. One button opens the video in the large overlay, and another restarts it from the case's timestamp.
+-   After a solve, the trainer shows the alg and the video, which starts at the case's timestamp. One button opens the video in the large overlay, and another replays the clip from the case's timestamp.
 -   By default, the trainer never moves on by itself. You mark the solve as a success (button or shortcut) to save the time and move on, or retry the same case. A setting (off by default) skips the Success step: stopping the timer saves the time and goes straight to the next case. A retried attempt's time is discarded. Retrying an earlier attempt that has a saved time deletes that time.
 -   **History:** Left and Right arrow keys move to the previous and next attempts. Going back always returns to the exact earlier case and setup, so you can redo a solve you did wrong. Going forward through the history replays the same cases before any new random case is generated. When only one case is selected, Next does nothing at the end of the history, since a new attempt would look the same. Success still saves the time and starts a new attempt of that case.
 -   **Status:** A selector under the trainer buttons shows the current case's status and changes it. Changing it only affects which cases come up next: the current case and every attempt in the history stay, even if the new status takes the case out of the practice pool.
@@ -65,6 +65,7 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 | H           | Reveal or hide the alg and video         |
 | S           | Cycle the current case's status          |
 | Left, Right | Previous or next attempt                 |
+| C           | Replay the open video's clip             |
 | Escape      | Close the video overlay                  |
 
 ## Data and settings

@@ -7,7 +7,7 @@ import { checkAlg, dropLeadingRotation, rotateAlg } from '../logic/algs.ts';
 import { algChoices, algSource, type AlgSource } from '../logic/sources.ts';
 import { caseStats, slownessKey } from '../logic/stats.ts';
 import { caseDiagram } from '../ui/diagram.ts';
-import { formatTime, h } from '../ui/dom.ts';
+import { formatTime, h, icon } from '../ui/dom.ts';
 import { formatVideoTime, openVideoModal } from '../ui/video.ts';
 
 type SortOrder = 'group' | 'slowest' | 'number';
@@ -182,7 +182,12 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
     caseDiagram(alg.pattern, 88),
   );
 
-  const editor = pageState.editing === ollCase.number ? algEditor(ollCase, render) : undefined;
+  const pill = sourcePill(algSource(ollCase, alg.text));
+  // The pill follows the text in the edit box, and Cancel re-renders the card with the saved alg's
+  // source.
+  const editor = pageState.editing === ollCase.number
+    ? algEditor(ollCase, render, (text) => setSourcePill(pill, algSource(ollCase, text)))
+    : undefined;
   const algArea = editor ? editor.editor : h(
     'button',
     {
@@ -215,7 +220,7 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
         h('div', { class: 'case-title' },
           h('span', { class: 'case-number' }, `OLL ${ollCase.number}`),
           h('span', { class: `status-chip ${data.status}` }, STATUS_LABELS[data.status]),
-          sourcePill(algSource(ollCase, alg.text)),
+          pill,
         ),
         algArea,
         alg.check.error ? h('div', { class: 'error' }, alg.check.error) : null,
@@ -225,8 +230,10 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
     // have room.
     editor?.picker,
     h('div', { class: 'case-actions' },
-      h('button', { class: 'icon-button', title: 'Turn the diagram counterclockwise', 'aria-label': 'Turn counterclockwise', onclick: rotate(-1) }, '⟲'),
-      h('button', { class: 'icon-button', title: 'Turn the diagram clockwise', 'aria-label': 'Turn clockwise', onclick: rotate(1) }, '⟳'),
+      h('div', { class: 'rotate-buttons' },
+        h('button', { class: 'icon-button', title: 'Turn the diagram counterclockwise', 'aria-label': 'Turn counterclockwise', onclick: rotate(-1) }, icon('replay')),
+        h('button', { class: 'icon-button', title: 'Turn the diagram clockwise', 'aria-label': 'Turn clockwise', onclick: rotate(1) }, icon('replay', true)),
+      ),
       h('button', {
         class: 'video-button',
         onclick: () => openVideoModal(ollCase, alg.text),
@@ -244,11 +251,18 @@ function normalizedCustom(ollCase: OllCase, text: string): string | undefined {
 }
 
 function sourcePill(source: AlgSource): HTMLElement {
-  return h('span', { class: `source-pill source-${source.toLowerCase().replace(/\s+/g, '-')}` }, source);
+  const pill = h('span', {});
+  setSourcePill(pill, source);
+  return pill;
+}
+
+function setSourcePill(pill: HTMLElement, source: AlgSource): void {
+  pill.className = `source-pill source-${source.toLowerCase().replace(/\s+/g, '-')}`;
+  pill.textContent = source;
 }
 
 // The editor sits beside the case's diagram, and the picker of known algs sits below them.
-function algEditor(ollCase: OllCase, render: () => void): { editor: HTMLElement; picker: HTMLElement } {
+function algEditor(ollCase: OllCase, render: () => void, onTextChange: (text: string) => void): { editor: HTMLElement; picker: HTMLElement } {
   const alg = currentAlg(ollCase.number);
   const message = h('div', { class: 'editor-message error' });
   // A textarea wraps long algs onto more lines, so the whole alg stays visible while editing.
@@ -273,6 +287,7 @@ function algEditor(ollCase: OllCase, render: () => void): { editor: HTMLElement;
     // The message only appears when the alg has a problem.
     message.textContent = check.error ? "This alg doesn't solve the case" : '';
     message.hidden = !check.error;
+    onTextChange(input.value);
   };
   const save = () => {
     store.setCustomAlg(ollCase.number, normalizedCustom(ollCase, dropLeadingRotation(input.value.replace(/\s+/g, ' ').trim())));
