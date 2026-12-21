@@ -60,6 +60,17 @@ function connectPlayer(iframe: HTMLIFrameElement): void {
   requestAnswer();
 }
 
+function isPlayingMessage(data: unknown): boolean {
+  try {
+    // YouTube's player state 1 means playing.
+    return JSON.parse(String(data))?.info?.playerState === 1;
+  } catch {
+    return false;
+  }
+}
+
+// Each embed's iframe fires a bubbling `clipplaying` event whenever its video starts playing,
+// including when the user starts it with YouTube's own controls.
 window.addEventListener('message', (event) => {
   if (event.origin !== EMBED_ORIGIN) {
     return;
@@ -67,6 +78,9 @@ window.addEventListener('message', (event) => {
   for (const iframe of document.querySelectorAll<HTMLIFrameElement>('.video iframe')) {
     if (iframe.contentWindow === event.source) {
       readyPlayers.add(iframe);
+      if (isPlayingMessage(event.data)) {
+        iframe.dispatchEvent(new Event('clipplaying', { bubbles: true }));
+      }
     }
   }
 });

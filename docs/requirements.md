@@ -51,7 +51,7 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 -   You can reveal the alg and video without solving, with a button or keyboard shortcut, to make learning easier.
 -   **Timer:** By default, tapping Space (or tapping the timer on phones and tablets) starts the timer and tapping again stops it. On desktop, clicking the timer does nothing. A setting (off by default) instead requires holding for at least 1 second and then releasing to start.
 -   **Failing a solve:** Escape ends a running solve early as a failure. The alg and video appear as after any solve, but the time cannot be saved, so Success is unavailable. You retry the case or move to another attempt. The trainer stays on the failed attempt even when stopping the timer is set to go straight to the next case.
--   After a solve, the trainer shows the alg and the video, which starts at the case's timestamp. One button opens the video in the large overlay, and another replays the clip from the case's timestamp.
+-   After a solve, the trainer shows the alg and the video, which starts at the case's timestamp. One button opens the video in the large overlay, and another plays the clip from the case's timestamp. That button says "Start clip" until the clip first plays, then "Replay clip".
 -   By default, the trainer never moves on by itself. You mark the solve as a success (button or shortcut) to save the time and move on, or retry the same case. A setting (off by default) skips the Success step: stopping the timer saves the time and goes straight to the next case. A retried attempt's time is discarded. Retrying an earlier attempt that has a saved time deletes that time.
 -   **History:** Left and Right arrow keys move to the previous and next attempts. Going back always returns to the exact earlier case and setup, so you can redo a solve you did wrong. Going forward through the history replays the same cases before any new random case is generated. When only one case is selected, Next does nothing at the end of the history, since a new attempt would look the same. Success still saves the time and starts a new attempt of that case.
 -   **Status:** A selector under the trainer buttons shows the current case's status and changes it. Changing it only affects which cases come up next: the current case and every attempt in the history stay, even if the new status takes the case out of the practice pool.
@@ -68,7 +68,7 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 | H           | Reveal or hide the alg and video         |
 | S           | Cycle the current case's status          |
 | Left, Right | Previous or next attempt                 |
-| C           | Replay the open video's clip             |
+| C           | Start or replay the open video's clip    |
 | Escape      | End a running solve as a failure, or close the video overlay if it is open |
 
 ## Data and settings

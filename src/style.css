@@ -635,14 +635,14 @@ main {
   padding: 0.3rem 0.7rem;
 }
 
-/* Material Symbols Rounded (Apache License 2.0), cut down by Google Fonts to the replay icon. It is
-   a variable font, so any weight from 200 to 500 works. */
+/* Material Symbols Rounded (Apache License 2.0), cut down by Google Fonts to the play_arrow and
+   replay icons. It is a variable font, so any weight from 200 to 500 works. */
 @font-face {
   font-family: 'Material Symbols Rounded';
   font-style: normal;
   font-weight: 200 500;
   font-display: block;
-  src: url('/fonts/material-symbols-replay.woff2') format('woff2');
+  src: url('/fonts/material-symbols-icons.woff2') format('woff2');
 }
 
 .icon {
@@ -665,11 +665,26 @@ main {
 
 /* Lines an icon up with the button's label. The icon font centers each icon in its character box,
    so centering the box centers the icon. */
-button:has(> .icon) {
+button:has(> .icon),
+.clip-label {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.35em;
+}
+
+/* Both labels share one grid cell, so the button keeps the same width when its label switches. */
+.clip-button {
+  display: inline-grid;
+}
+
+.clip-label {
+  grid-area: 1 / 1;
+}
+
+.video-slot:not([data-has-played]) + .inline-buttons .clip-label.replay,
+.video-slot[data-has-played] + .inline-buttons .clip-label.start {
+  visibility: hidden;
 }
 
 [hidden] {

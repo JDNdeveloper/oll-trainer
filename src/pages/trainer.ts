@@ -344,7 +344,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
       // Keys pressed on the alg editor's buttons activate those buttons instead of the shortcuts.
       || !!trainer.editor?.editor.contains(target) || !!trainer.editor?.picker.contains(target));
   };
-  // Restarts the answer's clip, but only while the answer's video is showing.
+  // Starts or restarts the answer's clip, but only while the answer's video is showing.
   const replayClip = () => {
     const attempt = currentAttempt();
     if (attempt && layout.video.dataset.caseNumber === String(attempt.caseNumber)) {
@@ -512,6 +512,10 @@ function trainerLayout(): TrainerLayout {
   const answerInfo = h('div', { class: 'answer-info' });
   const sourcePill = h('span');
   const video = h('div', { class: 'video-slot' });
+  video.addEventListener('clipplaying', () => {
+    // The stylesheet switches the clip button's label from this attribute, without a render.
+    video.dataset.hasPlayed = 'true';
+  });
   const answerButtons = h('div', { class: 'inline-buttons' });
   const answer = h('div', { class: 'answer' }, answerInfo, video, answerButtons);
   const attempt = h('div', { class: 'attempt' }, main, h('aside', { class: 'attempt-side' }, hiddenAnswer, answer));
@@ -541,6 +545,7 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
   if ((layout.video.dataset.caseNumber ?? '') !== videoKey) {
     layout.video.replaceChildren(...(showAnswer ? [videoEmbed(getCase(attempt.caseNumber))] : []));
     layout.video.dataset.caseNumber = videoKey;
+    delete layout.video.dataset.hasPlayed;
   }
   if (showAnswer) {
     const alg = currentAlg(attempt.caseNumber);
@@ -551,7 +556,10 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
     }
     layout.answerButtons.replaceChildren(
       button('⤢ Larger video', () => openVideoModal(getCase(attempt.caseNumber), alg.text)),
-      button([icon('replay'), 'Replay clip (C)'], () => replayVideo(layout.video, getCase(attempt.caseNumber))),
+      button([
+        h('span', { class: 'clip-label start' }, icon('play_arrow'), 'Start clip (C)'),
+        h('span', { class: 'clip-label replay' }, icon('replay'), 'Replay clip (C)'),
+      ], () => replayVideo(layout.video, getCase(attempt.caseNumber)), { class: 'clip-button' }),
       ...(trainer.revealed && !solveEnded() ? [button('Hide (H)', actions.toggleReveal)] : []),
     );
   } else {
