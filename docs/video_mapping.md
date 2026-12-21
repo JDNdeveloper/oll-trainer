@@ -1,0 +1,24 @@
+# Video Mapping
+
+Each case's default alg, orientation, group and video timestamps come from JPerm's video "[New] Rubik's Cube: All 57 OLL Algorithms & Finger Tricks" (https://www.youtube.com/watch?v=vU6HsK3hvQs). This doc explains how that data was gathered so it can be checked or redone.
+
+## Sources
+
+-   **Video description:** It lists all 57 algs by OLL number and the start of each chapter (All Edges Oriented, T Shapes, and so on). The chapters are the site's groups.
+-   **Video frames:** Each case segment shows the case diagram, its OLL number and its alg in the top-left corner. The description has no per-case timestamps, so they come from the frames.
+-   **JPerm's site:** https://jperm.net/algs/oll lists alternate algs and each case's probability. They were read from the page's data file as text, not run.
+
+## Process
+
+1.  The video was downloaded at 720p with `yt-dlp`.
+2.  `ffmpeg` sampled the top-left corner twice a second at low resolution. A change in that region marks a new segment, which gave the start second of each case.
+3.  A frame from each segment was cropped and read by hand, which gave the on-screen alg. These are in `scripts/data/video_segments.json`.
+4.  `npm run build:cases` (`scripts/build_cases.ts`) checks everything with the cube simulator and writes `src/data/cases.json`:
+    -   The description algs define each case's number, by the pattern each one solves.
+    -   Each segment's alg is matched to its case by the pattern it solves, and must expect the same orientation as the description's alg.
+    -   Every JPerm alternate must solve its numbered case.
+    -   A case's group is the chapter its segment starts in, and its segment ends where the next case starts.
+
+## Orientation
+
+A case's default diagram is the pattern its video alg solves, in the exact orientation the alg expects. It is computed by running the alg backwards on a solved cube, so it always matches the alg. The diagrams in the video match these.

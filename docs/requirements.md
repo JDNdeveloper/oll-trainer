@@ -1,0 +1,77 @@
+# OLL Trainer Requirements
+
+A static site for learning and drilling the 57 OLL cases. It is inspired by https://jperm.net/algs/oll and built around JPerm's video "[New] Rubik's Cube: All 57 OLL Algorithms & Finger Tricks" (https://www.youtube.com/watch?v=vU6HsK3hvQs).
+
+## Case data
+
+-   The site includes all 57 OLL cases.
+-   Cases are grouped and ordered the same way as the video's chapters (All Edges Oriented, All Corners Oriented, T Shapes, and so on, roughly easiest to hardest).
+-   Each case has a per-case video timestamp, a default alg, and a default orientation. These come from the video, which is mapped frame by frame.
+-   Each case shows a top-down diagram with side stickers. Yellow is the top color.
+
+## Alg page
+
+-   The alg page lists every case by group with its diagram, its alg, its status, and a video button. The video opens in a large overlay that starts at that case's timestamp, and Escape closes it. You can learn every case from this page alone.
+-   **Status:** All cases start as unlearned. Clicking a case's diagram cycles its status: unlearned, then learning (yellow), then finished (green), then back to unlearned.
+-   **Custom alg:** Each case defaults to the video's alg. You can type any alg instead.
+    -   Parsing is generous: it accepts any letter case, extra or missing spaces, brackets, `'` or `’` for prime, `2'`, and so on.
+    -   After entry, the alg is simulated to check that it solves the case (ignoring top-layer rotation). An alg that fails is still saved but shown in red.
+-   **Custom orientation:** Each case's diagram can be turned so it matches how you hold the cube before the alg. Turning it adds a U turn to the start of the alg, so the alg always matches the diagram. The default orientation matches the video's alg. Every diagram, alg, and setup sequence on the site uses the custom orientation.
+-   **Stats:** Each case shows its best time, its ao12 (average of the last 12 solves, dropping the best and worst), and its solve count. The list can be sorted by slowest.
+
+## Trainer page
+
+### Case selection
+
+-   By default, the trainer drills the learning cases.
+-   You can turn on any combination of the three statuses (unlearned, learning, finished).
+-   You can also drill specific groups, and choose exactly which cases in each group to include.
+-   Cases are chosen at random from the selected set. The weighting defaults to equal, and can be switched to realistic (each case weighted by how often it occurs in real solves). The weighting control is on the trainer page as well as the settings page.
+
+### Setup sequence
+
+Each attempt shows the case diagram and a setup sequence that creates the case from a solved top layer. There are two setup modes:
+
+1.  **Shortest:** The shortest move sequence that creates the case's pattern while keeping F2L solved. The inverse of the alg is acceptable when nothing shorter exists.
+2.  **OLL alg:** Another OLL case's alg that, applied to a solved top, produces the target pattern. You practice two algs in one attempt. The trainer shows both the setup alg and the case it solves.
+    -   The setup uses the custom algs and orientations.
+    -   Top-layer rotation is ignored when matching. The setup is never padded with extra U moves. If the result needs a U, U', or U2 to match the diagram, you do that yourself.
+    -   If several algs match, an alg for a learning or finished case is preferred.
+    -   If no single alg matches, the trainer chains two OLL algs. If no pair matches either, it falls back to the shortest setup.
+
+### Solve flow
+
+-   The alg and the video stay hidden until the solve is finished.
+-   You can reveal the alg and video without solving, with a button or keyboard shortcut, to make learning easier.
+-   **Timer:** By default, tapping Space (or tapping the timer on touch screens) starts the timer and tapping again stops it. A setting (off by default) instead requires holding for at least 1 second and then releasing to start.
+-   After a solve, the trainer shows the alg and the video, which starts at the case's timestamp. A button opens the video in the large overlay.
+-   The trainer never moves on by itself. You mark the solve as a success (button or shortcut) to save the time and move on, or retry the same case. A retried attempt's time is discarded.
+-   **History:** Left and Right arrow keys move to the previous and next attempts. Going back always returns to the exact earlier case and setup, so you can redo a solve you did wrong. Going forward through the history replays the same cases before any new random case is generated.
+-   **History strip:** A strip above the case shows the last 5 attempts as small, dimmed diagrams with their saved times. Clicking one goes back to it.
+
+### Keyboard shortcuts
+
+| Key         | Action                                   |
+| ----------- | ---------------------------------------- |
+| Space       | Start or stop the timer                  |
+| Enter       | Mark the solve a success and move on     |
+| R           | Retry the current case                   |
+| H           | Reveal or hide the alg and video         |
+| Left, Right | Previous or next attempt                 |
+| Escape      | Close the video overlay                  |
+
+## Data and settings
+
+-   All data is kept in localStorage: statuses, custom algs, orientations, solve times, trainer selections, and settings.
+-   A settings page holds all settings.
+-   **Export and import:** All data can be exported to and imported from a JSON file. Each export and import lets you choose any combination of three parts: settings, case data (statuses, custom algs, orientations), and solve times.
+
+## Platform
+
+-   The site must work well on phones (touch timer, responsive layout, video embeds sized for small screens).
+-   Stack: Vite with TypeScript, deployed as static assets to a Cloudflare Workers project named `oll-trainer`.
+
+## Meta
+
+-   The repo has a README, an AGENTS.md (with CLAUDE.md symlinked to it), and design docs in `docs/`.
+-   A local dev server runs the site during development.
