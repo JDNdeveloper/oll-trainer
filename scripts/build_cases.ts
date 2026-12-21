@@ -187,7 +187,9 @@ const cases = videoOrder.map((number, index) => {
   return {
     number,
     group: chapters.filter(([chapterStart]) => chapterStart <= start + 0.5).pop()![1],
-    videoStart: Math.floor(start),
+    // Embeds only take whole seconds. Rounding up keeps the previous case off screen, and YouTube's
+    // player already starts up to about two seconds early because it jumps back to a keyframe.
+    videoStart: Math.ceil(start),
     videoEnd: Math.ceil(next),
     videoAlg: onScreenAlgs.get(number),
     alternates: entry.algs,

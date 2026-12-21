@@ -2,7 +2,7 @@
   {
     "number": 21,
     "group": "All Edges Oriented",
-    "videoStart": 10,
+    "videoStart": 11,
     "videoEnd": 25,
     "videoAlg": "R U R' U R U' R' U R U2' R'",
     "alternates": [
@@ -33,7 +33,7 @@
   {
     "number": 23,
     "group": "All Edges Oriented",
-    "videoStart": 38,
+    "videoStart": 39,
     "videoEnd": 53,
     "videoAlg": "R2 D R' U2 R D' R' U2 R'",
     "alternates": [
@@ -48,7 +48,7 @@
   {
     "number": 24,
     "group": "All Edges Oriented",
-    "videoStart": 52,
+    "videoStart": 53,
     "videoEnd": 65,
     "videoAlg": "(r U R' U') (r' F R F')",
     "alternates": [
@@ -63,7 +63,7 @@
   {
     "number": 25,
     "group": "All Edges Oriented",
-    "videoStart": 64,
+    "videoStart": 65,
     "videoEnd": 75,
     "videoAlg": "(F R' F' r) (U R U' r')",
     "alternates": [
@@ -78,7 +78,7 @@
   {
     "number": 26,
     "group": "All Edges Oriented",
-    "videoStart": 74,
+    "videoStart": 75,
     "videoEnd": 85,
     "videoAlg": "R U2' R' U' R U' R'",
     "alternates": [
@@ -93,7 +93,7 @@
   {
     "number": 27,
     "group": "All Edges Oriented",
-    "videoStart": 84,
+    "videoStart": 85,
     "videoEnd": 97,
     "videoAlg": "R U R' U R U2' R'",
     "alternates": [
@@ -122,7 +122,7 @@
   {
     "number": 57,
     "group": "All Corners Oriented",
-    "videoStart": 108,
+    "videoStart": 109,
     "videoEnd": 122,
     "videoAlg": "(R U R' U') M' (U R U' r')",
     "alternates": [
@@ -136,7 +136,7 @@
   {
     "number": 33,
     "group": "T Shapes",
-    "videoStart": 121,
+    "videoStart": 122,
     "videoEnd": 133,
     "videoAlg": "(R U R' U') (R' F R F')",
     "alternates": [
@@ -150,7 +150,7 @@
   {
     "number": 45,
     "group": "T Shapes",
-    "videoStart": 132,
+    "videoStart": 133,
     "videoEnd": 144,
     "videoAlg": "F (R U R' U') F'",
     "alternates": [
@@ -208,7 +208,7 @@
   {
     "number": 6,
     "group": "Square Shapes",
-    "videoStart": 182,
+    "videoStart": 183,
     "videoEnd": 195,
     "videoAlg": "r U2' R' U' R U' r'",
     "alternates": [
@@ -222,7 +222,7 @@
   {
     "number": 31,
     "group": "P Shapes",
-    "videoStart": 194,
+    "videoStart": 195,
     "videoEnd": 208,
     "videoAlg": "R' U' F (U R U' R') F' R",
     "alternates": [
@@ -237,7 +237,7 @@
   {
     "number": 32,
     "group": "P Shapes",
-    "videoStart": 207,
+    "videoStart": 208,
     "videoEnd": 219,
     "videoAlg": "L U F' (U' L' U L) F L'",
     "alternates": [
@@ -298,7 +298,7 @@
   {
     "number": 10,
     "group": "Fish Shapes",
-    "videoStart": 250,
+    "videoStart": 251,
     "videoEnd": 264,
     "videoAlg": "r R2' U2' R U R' U R U R r'",
     "alternates": [
@@ -328,7 +328,7 @@
   {
     "number": 37,
     "group": "Fish Shapes",
-    "videoStart": 277,
+    "videoStart": 278,
     "videoEnd": 289,
     "videoAlg": "(F R' F' R) (U R U' R')",
     "alternates": [
@@ -449,7 +449,7 @@
   {
     "number": 40,
     "group": "Big Lightning Bolts",
-    "videoStart": 376,
+    "videoStart": 377,
     "videoEnd": 392,
     "videoAlg": "(f R' F' R) (U R U' R') S'",
     "alternates": [
@@ -493,7 +493,7 @@
   {
     "number": 49,
     "group": "Small L Shapes",
-    "videoStart": 418,
+    "videoStart": 419,
     "videoEnd": 431,
     "videoAlg": "r U' r2' U r2 U r2' U' r",
     "alternates": [
@@ -507,7 +507,7 @@
   {
     "number": 50,
     "group": "Small L Shapes",
-    "videoStart": 430,
+    "videoStart": 431,
     "videoEnd": 443,
     "videoAlg": "l' U l2 U' l2' U' l2 U l'",
     "alternates": [
@@ -538,7 +538,7 @@
   {
     "number": 54,
     "group": "Small L Shapes",
-    "videoStart": 457,
+    "videoStart": 458,
     "videoEnd": 474,
     "videoAlg": "r U R' U R U' R' U R U2' r'",
     "alternates": [
@@ -553,7 +553,7 @@
   {
     "number": 13,
     "group": "Knight Move Shapes",
-    "videoStart": 473,
+    "videoStart": 474,
     "videoEnd": 488,
     "videoAlg": "F (U R U' R2') F' R (U R U' R')",
     "alternates": [
@@ -568,7 +568,7 @@
   {
     "number": 14,
     "group": "Knight Move Shapes",
-    "videoStart": 487,
+    "videoStart": 488,
     "videoEnd": 503,
     "videoAlg": "R' F R U R' F' R F U' F'",
     "alternates": [
@@ -582,7 +582,7 @@
   {
     "number": 15,
     "group": "Knight Move Shapes",
-    "videoStart": 502,
+    "videoStart": 503,
     "videoEnd": 515,
     "videoAlg": "l' U' l (L' U' L U) l' U l",
     "alternates": [
@@ -611,7 +611,7 @@
   {
     "number": 51,
     "group": "I Shapes",
-    "videoStart": 529,
+    "videoStart": 530,
     "videoEnd": 542,
     "videoAlg": "F (U R U' R') (U R U' R') F'",
     "alternates": [
@@ -626,7 +626,7 @@
   {
     "number": 52,
     "group": "I Shapes",
-    "videoStart": 541,
+    "videoStart": 542,
     "videoEnd": 557,
     "videoAlg": "R' F' U' F U' R U R' U R",
     "alternates": [
@@ -643,7 +643,7 @@
   {
     "number": 55,
     "group": "I Shapes",
-    "videoStart": 556,
+    "videoStart": 557,
     "videoEnd": 573,
     "videoAlg": "R' F U R U' R2' F' R2 U R' U' R",
     "alternates": [
@@ -674,7 +674,7 @@
   {
     "number": 29,
     "group": "Cactus/Awkward Shapes",
-    "videoStart": 589,
+    "videoStart": 590,
     "videoEnd": 607,
     "videoAlg": "l D l' U l D' l2' U l U' l' U' l",
     "alternates": [
@@ -704,7 +704,7 @@
   {
     "number": 41,
     "group": "Cactus/Awkward Shapes",
-    "videoStart": 623,
+    "videoStart": 624,
     "videoEnd": 639,
     "videoAlg": "R U R' U R U2' R' F (R U R' U') F'",
     "alternates": [
@@ -733,7 +733,7 @@
   {
     "number": 1,
     "group": "No Edges Oriented",
-    "videoStart": 654,
+    "videoStart": 655,
     "videoEnd": 667,
     "videoAlg": "R U2' (R2' F R F') U2' (R' F R F')",
     "alternates": [
@@ -763,7 +763,7 @@
   {
     "number": 3,
     "group": "No Edges Oriented",
-    "videoStart": 680,
+    "videoStart": 681,
     "videoEnd": 693,
     "videoAlg": "r' R2 U R' U r U2' r' U M'",
     "alternates": [
@@ -779,7 +779,7 @@
   {
     "number": 4,
     "group": "No Edges Oriented",
-    "videoStart": 692,
+    "videoStart": 693,
     "videoEnd": 706,
     "videoAlg": "l L2' U' L U' l' U2 l U' M'",
     "alternates": [
@@ -810,7 +810,7 @@
   {
     "number": 18,
     "group": "No Edges Oriented",
-    "videoStart": 720,
+    "videoStart": 721,
     "videoEnd": 738,
     "videoAlg": "r U R' U R U2' r2' U' R U' R' U2' r",
     "alternates": [
@@ -825,7 +825,7 @@
   {
     "number": 19,
     "group": "No Edges Oriented",
-    "videoStart": 737,
+    "videoStart": 738,
     "videoEnd": 751,
     "videoAlg": "r' R U (R U R' U') M' (R' F R F')",
     "alternates": [
@@ -839,7 +839,7 @@
   {
     "number": 20,
     "group": "No Edges Oriented",
-    "videoStart": 750,
+    "videoStart": 751,
     "videoEnd": 785,
     "videoAlg": "(r U R' U') M2' (U R U' R') U' M'",
     "alternates": [
