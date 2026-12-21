@@ -13,7 +13,7 @@ import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
 import { formatTime, h, icon, svgElement } from '../ui/dom.ts';
 import { algEditor, rotateButtons, setSourcePill, type AlgEditor } from '../ui/editor.ts';
-import { isVideoModalOpen, openVideoModal, videoEmbed } from '../ui/video.ts';
+import { isVideoModalOpen, openVideoModal, replayVideo, videoEmbed } from '../ui/video.ts';
 
 interface Attempt {
   caseNumber: number;
@@ -348,7 +348,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
   const replayClip = () => {
     const attempt = currentAttempt();
     if (attempt && layout.video.dataset.caseNumber === String(attempt.caseNumber)) {
-      layout.video.replaceChildren(videoEmbed(getCase(attempt.caseNumber), true));
+      replayVideo(layout.video, getCase(attempt.caseNumber));
     }
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -551,8 +551,7 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
     }
     layout.answerButtons.replaceChildren(
       button('⤢ Larger video', () => openVideoModal(getCase(attempt.caseNumber), alg.text)),
-      // A new iframe starts back at the case's timestamp, and autoplay restarts it right away.
-      button([icon('replay'), 'Replay clip (C)'], () => layout.video.replaceChildren(videoEmbed(getCase(attempt.caseNumber), true))),
+      button([icon('replay'), 'Replay clip (C)'], () => replayVideo(layout.video, getCase(attempt.caseNumber))),
       ...(trainer.revealed && !solveEnded() ? [button('Hide (H)', actions.toggleReveal)] : []),
     );
   } else {

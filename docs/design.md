@@ -55,3 +55,5 @@ Embeds use youtube-nocookie.com with `start` and `end` set to the case's segment
 Videos open in a large overlay, since the small embeds are mostly covered by YouTube's controls. Clicking the video moves keyboard focus into YouTube's iframe, where key presses never reach the page, so the overlay takes focus back after each click to keep Escape working.
 
 The Train page keeps its layout elements between renders and replaces the video's iframe only when the case changes. Rebuilding the iframe on every timer press would reload the video and make it flash.
+
+Replaying a clip seeks the loaded player with YouTube's postMessage API instead of loading a new iframe. If the player has not answered yet, a replay falls back to loading a new iframe.

@@ -23,17 +23,68 @@ export function videoEmbed(ollCase: OllCase, autoplay = false): HTMLElement {
   if (autoplay) {
     parameters.set('autoplay', '1');
   }
-  return h(
-    'div',
-    { class: 'video' },
-    h('iframe', {
-      src: `${EMBED_ORIGIN}/embed/${VIDEO_ID}?${parameters}`,
-      title: `JPerm OLL ${ollCase.number}`,
-      allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen',
-      allowfullscreen: true,
-      loading: 'lazy',
-    }),
-  );
+  const iframe = h('iframe', {
+    src: `${EMBED_ORIGIN}/embed/${VIDEO_ID}?${parameters}`,
+    title: `JPerm OLL ${ollCase.number}`,
+    allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen',
+    allowfullscreen: true,
+    loading: 'lazy',
+  }) as HTMLIFrameElement;
+  iframe.addEventListener('load', () => connectPlayer(iframe));
+  return h('div', { class: 'video' }, iframe);
+}
+
+// The embeds whose player has answered this page, which means that it accepts commands.
+const readyPlayers = new WeakSet<HTMLIFrameElement>();
+
+function sendToPlayer(iframe: HTMLIFrameElement, message: Record<string, unknown>): void {
+  iframe.contentWindow?.postMessage(JSON.stringify(message), EMBED_ORIGIN);
+}
+
+function sendCommand(iframe: HTMLIFrameElement, func: string, args: unknown[] = []): void {
+  sendToPlayer(iframe, { event: 'command', func, args });
+}
+
+// Asks the player to answer this page. The player can start listening for messages some time after
+// the iframe loads, so the request repeats until the player answers.
+function connectPlayer(iframe: HTMLIFrameElement): void {
+  readyPlayers.delete(iframe);
+  const requestAnswer = () => {
+    if (readyPlayers.has(iframe) || !iframe.isConnected) {
+      window.clearInterval(timer);
+      return;
+    }
+    sendToPlayer(iframe, { event: 'listening', id: VIDEO_ID, channel: 'widget' });
+  };
+  const timer = window.setInterval(requestAnswer, 250);
+  requestAnswer();
+}
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== EMBED_ORIGIN) {
+    return;
+  }
+  for (const iframe of document.querySelectorAll<HTMLIFrameElement>('.video iframe')) {
+    if (iframe.contentWindow === event.source) {
+      readyPlayers.add(iframe);
+    }
+  }
+});
+
+// Plays the clip of the embed inside the container from its start. Seeking keeps the loaded player
+// and its buffered video, so it is much faster than loading a new iframe.
+export function replayVideo(container: HTMLElement, ollCase: OllCase): void {
+  const iframe = container.querySelector<HTMLIFrameElement>('.video iframe');
+  if (!iframe) {
+    return;
+  }
+  if (readyPlayers.has(iframe)) {
+    sendCommand(iframe, 'seekTo', [ollCase.videoStart, true]);
+    sendCommand(iframe, 'playVideo');
+  } else {
+    // A player that has not answered ignores commands, but a new iframe with autoplay still works.
+    iframe.parentElement?.replaceWith(videoEmbed(ollCase, true));
+  }
 }
 
 export function formatVideoTime(seconds: number): string {
@@ -43,7 +94,7 @@ export function formatVideoTime(seconds: number): string {
 // Pauses every video embed on the page, using the player's postMessage API.
 function pauseAllVideos(): void {
   for (const iframe of document.querySelectorAll<HTMLIFrameElement>('.video iframe')) {
-    iframe.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), EMBED_ORIGIN);
+    sendCommand(iframe, 'pauseVideo');
   }
 }
 
@@ -88,13 +139,7 @@ export function openVideoModal(ollCase: OllCase, caption?: string): void {
     }
   };
   const closeButton = h('button', { class: 'video-modal-close', 'aria-label': 'Close video (Escape)', title: 'Close (Escape)', onclick: () => close() }, '✕');
-  let embed = videoEmbed(ollCase, true);
-  // A new iframe starts back at the case's timestamp, and autoplay restarts it right away.
-  const replayClip = () => {
-    const replacement = videoEmbed(ollCase, true);
-    embed.replaceWith(replacement);
-    embed = replacement;
-  };
+  const replayClip = () => replayVideo(modal, ollCase);
   const replayButton = h('button', { class: 'video-modal-replay', onclick: replayClip }, icon('replay'), 'Replay clip (C)');
   const modal = h(
     'div',
@@ -119,7 +164,7 @@ export function openVideoModal(ollCase: OllCase, caption?: string): void {
         replayButton,
         closeButton,
       ),
-      embed,
+      videoEmbed(ollCase, true),
     ),
   );
   window.addEventListener('keydown', onKeyDown, true);
