@@ -17,6 +17,8 @@ export interface Selection {
 
 export interface Settings {
   holdToStart: boolean;
+  // Stopping the timer saves the time and goes to the next case, with no Success step.
+  advanceOnStop: boolean;
   weighting: Weighting;
   setupMode: SetupMode;
   selection: Selection;
@@ -56,6 +58,7 @@ const EXPORT_VERSION = 1;
 export function defaultSettings(): Settings {
   return {
     holdToStart: false,
+    advanceOnStop: false,
     weighting: 'equal',
     setupMode: 'shortest',
     selection: { mode: 'status', statuses: ['learning'], cases: [] },

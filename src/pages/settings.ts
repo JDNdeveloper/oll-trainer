@@ -50,6 +50,8 @@ function settingsPage(render: () => void): HTMLElement {
 
   const holdBox = h('input', { type: 'checkbox', checked: settings.holdToStart });
   holdBox.addEventListener('change', () => store.updateSettings({ holdToStart: holdBox.checked }));
+  const advanceBox = h('input', { type: 'checkbox', checked: settings.advanceOnStop });
+  advanceBox.addEventListener('change', () => store.updateSettings({ advanceOnStop: advanceBox.checked }));
 
   const exportParts = partCheckboxes(DATA_PARTS, 'export');
   const exportSection = h('section', { class: 'settings-section' },
@@ -146,10 +148,10 @@ function settingsPage(render: () => void): HTMLElement {
     h('section', { class: 'settings-section' },
       h('h2', {}, 'Timer'),
       h('label', { class: 'checkbox-row' }, holdBox, 'Hold for at least 1 second, then release to start'),
-      h('p', { class: 'muted' }, 'When this is off, one tap (or Space) starts the timer and another stops it.'),
     ),
     h('section', { class: 'settings-section' },
       h('h2', {}, 'Trainer'),
+      h('label', { class: 'checkbox-row' }, advanceBox, 'Save the time and go to the next case as soon as the timer stops'),
       h('h3', {}, 'Setup sequence'),
       radioGroup<SetupMode>('setup-mode', [
         ['shortest', 'Shortest: the fewest moves that create the case'],

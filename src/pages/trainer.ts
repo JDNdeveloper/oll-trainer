@@ -173,6 +173,13 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     trainer.phase = 'stopped';
     trainer.stopPressHeld = true;
     cancelAnimationFrame(frame);
+    if (store.settings.advanceOnStop) {
+      markSuccess();
+      // The next attempt starts in a reset state, but the press that stopped the timer is still
+      // held, so its release must not act on the new attempt.
+      trainer.stopPressHeld = true;
+      return;
+    }
     render();
   };
   const pressStart = () => {
