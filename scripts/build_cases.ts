@@ -2,7 +2,8 @@
 // Run with: node --experimental-strip-types scripts/build_cases.ts
 //
 // Inputs, all in scripts/data/:
-// - video_segments.json: [start second, alg] for each case segment, read from the video's frames.
+// - video_segments.json: [start second, end second, alg] for each case segment, read from the
+//   video's frames.
 //   Each alg is written as it appears on screen, with triggers in parentheses.
 // - jperm_algs.json: each case's algs, group and probability, from https://jperm.net/algs/oll.
 // - badmephisto_algs.json: each case's algs from Badmephisto's OLL page, by standard OLL number.
@@ -89,7 +90,8 @@ const chapters: [number, string][] = [
   [588, 'Cactus/Awkward Shapes'],
   [653, 'No Edges Oriented'],
 ];
-const VIDEO_LENGTH_SECONDS = 785;
+// YouTube's player stops up to about 0.1 seconds after the end time it is given.
+const PLAYER_STOP_DELAY_SECONDS = 0.15;
 
 interface JpermCase {
   n: number;
@@ -150,17 +152,17 @@ for (const entry of badmephisto) {
   }
 }
 
-const segments: [number, string][] = JSON.parse(readFileSync(dataDirectory + 'video_segments.json', 'utf8'));
-const startByCase = new Map<number, number>();
+const segments: [number, number, string][] = JSON.parse(readFileSync(dataDirectory + 'video_segments.json', 'utf8'));
+const timesByCase = new Map<number, { start: number; end: number }>();
 const videoOrder: number[] = [];
 const onScreenAlgs = new Map<number, string>();
-for (const [start, alg] of segments) {
+for (const [start, end, alg] of segments) {
   const solved = identify(alg);
   if (typeof solved !== 'number') {
     problems.push(`Segment at ${start}s (${alg}) solves ${solved}`);
     continue;
   }
-  if (startByCase.has(solved)) {
+  if (timesByCase.has(solved)) {
     problems.push(`OLL ${solved} has two segments`);
   }
   // The on-screen alg must expect the same orientation as the description's alg.
@@ -172,7 +174,7 @@ for (const [start, alg] of segments) {
   if (formatMoves(parseAlg(videoAlgs.get(solved)!).moves) !== formatMoves(parseAlg(alg).moves)) {
     problems.push(`Segment at ${start}s (${alg}) is not the description alg for OLL ${solved}`);
   }
-  startByCase.set(solved, start);
+  timesByCase.set(solved, { start, end });
   onScreenAlgs.set(solved, alg);
   videoOrder.push(solved);
 }
@@ -180,18 +182,16 @@ if (problems.length > 0) {
   throw new Error(`Data problems:\n${problems.join('\n')}`);
 }
 
-const cases = videoOrder.map((number, index) => {
-  const start = startByCase.get(number)!;
-  const next = index + 1 < videoOrder.length ? startByCase.get(videoOrder[index + 1])! : VIDEO_LENGTH_SECONDS;
+const cases = videoOrder.map((number) => {
+  const { start, end } = timesByCase.get(number)!;
   const entry = jperm.find((candidate) => candidate.n === number)!;
   return {
     number,
     group: chapters.filter(([chapterStart]) => chapterStart <= start + 0.5).pop()![1],
     // Embeds only take whole seconds. Rounding the start up and the end down keeps the clip inside
-    // this case's segment, and YouTube's player already starts up to about two seconds early because
-    // it jumps back to a keyframe.
+    // this case's segment, even when the player stops slightly late.
     videoStart: Math.ceil(start),
-    videoEnd: Math.floor(next),
+    videoEnd: Math.floor(end - PLAYER_STOP_DELAY_SECONDS),
     videoAlg: onScreenAlgs.get(number),
     alternates: entry.algs,
     badmephistoAlgs: badmephisto.find((candidate) => candidate.n === number)?.algs ?? [],

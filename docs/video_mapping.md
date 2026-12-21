@@ -12,13 +12,13 @@ Each case's default alg, orientation, group and video timestamps come from JPerm
 ## Process
 
 1.  The video was downloaded at 720p with `yt-dlp`.
-2.  `ffmpeg` sampled the top-left corner twice a second at low resolution. A change in that region marks a new segment, which gave the start second of each case.
+2.  `ffmpeg` read the top-left corner of every frame at low resolution. A jump in that region marks a cut, which gave the start and end of each case's segment to within a frame. A segment ends at the next case, at the title card before the next group, or at the fade to the credits.
 3.  A frame from each segment was cropped and read by hand, which gave the on-screen alg, written as shown with its trigger parentheses. These are in `scripts/data/video_segments.json`. The site shows these on-screen algs, and the build checks that each is the same moves as the description's alg.
 4.  `npm run build:cases` (`scripts/build_cases.ts`) checks everything with the cube simulator and writes `src/data/cases.json`:
     -   The description algs define each case's number, by the pattern each one solves.
     -   Each segment's alg is matched to its case by the pattern it solves, and must expect the same orientation as the description's alg.
     -   Every JPerm alternate and Badmephisto alg must solve its numbered case.
-    -   A case's group is the chapter its segment starts in, and its segment ends where the next case starts.
+    -   A case's group is the chapter its segment starts in, and its clip is its segment with the start rounded up and the end rounded down to whole seconds, so the clip shows only that case. A segment that ends just after a whole second loses that second too, since YouTube's player stops slightly late.
 
 ## Orientation
 
