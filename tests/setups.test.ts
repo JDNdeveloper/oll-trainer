@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASES } from '../src/data/cases.ts';
-import { parseAlg, moveCount } from '../src/cube/notation.ts';
+import { parseAlg, moveCount, toFaceTurns } from '../src/cube/notation.ts';
 import { patternAfterMoves } from '../src/cube/oll.ts';
 import { caseForPattern } from '../src/logic/algs.ts';
 import { ollSetup, shortestSetup, type CaseAlgInfo } from '../src/logic/setups.ts';
@@ -16,7 +16,14 @@ describe('shortestSetup', () => {
     for (const ollCase of CASES) {
       const setup = shortestSetup(ollCase.number, defaults);
       expect(caseForPattern(patternAfterMoves(setup))).toBe(ollCase.number);
-      expect(moveCount(setup)).toBeLessThanOrEqual(moveCount(parseAlg(ollCase.videoAlg).moves));
+      expect(moveCount(setup)).toBeLessThanOrEqual(moveCount(toFaceTurns(parseAlg(ollCase.videoAlg).moves)));
+    }
+  });
+
+  it('uses only U, D, L, R, F and B turns', () => {
+    for (const ollCase of CASES) {
+      const setup = shortestSetup(ollCase.number, defaults);
+      expect(setup.every((move) => 'UDLRFB'.includes(move.base))).toBe(true);
     }
   });
 });

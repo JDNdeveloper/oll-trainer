@@ -12,6 +12,7 @@ A static site for learning and drilling the 57 OLL cases. It is inspired by http
 ## Alg page
 
 -   The alg page lists every case by group with its diagram, its alg, its status, and a video button. The video opens in a large overlay that starts at that case's timestamp, and Escape closes it. You can learn every case from this page alone.
+-   Each group on the alg page can be collapsed. The unlearned, learning and finished counts at the top are filter toggles, all on by default, that hide cases with the statuses turned off. The sort, filters and collapsed groups are remembered in this browser but are not part of export or import.
 -   **Status:** All cases start as unlearned. Clicking a case's diagram cycles its status: unlearned, then learning (yellow), then finished (green), then back to unlearned.
 -   **Custom alg:** Each case defaults to the video's alg. You can type any alg instead.
     -   Parsing is generous: it accepts any letter case, extra or missing spaces, brackets, `'` or `’` for prime, `2'`, and so on.

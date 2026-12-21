@@ -23,6 +23,12 @@
   box-sizing: border-box;
 }
 
+/* The scrollbar always shows, so the page width does not jump when content grows past or shrinks below the
+   window height. An empty reserved gutter would leave a gap at the right end of the header's bottom border. */
+html {
+  overflow-y: scroll;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -204,7 +210,59 @@ main {
 
 .status-summary {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+.status-filter {
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  padding: 0.25rem 0.75rem;
+  font-size: 0.85rem;
+  opacity: 0.55;
+}
+
+.status-filter.active {
+  opacity: 1;
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.status-filter.learning.active {
+  border-color: var(--learning);
+  background: rgba(224, 180, 0, 0.18);
+  color: var(--learning);
+}
+
+.status-filter.finished.active {
+  border-color: var(--finished);
+  background: rgba(47, 179, 107, 0.18);
+  color: var(--finished);
+}
+
+.group-toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.group-caret {
+  display: inline-block;
+  width: 0.8em;
+  color: var(--muted);
+}
+
+.group-count {
+  font-size: 0.8rem;
+  font-weight: normal;
+  color: var(--muted);
 }
 
 .group h2 {
@@ -570,6 +628,40 @@ main {
   min-height: 58px;
 }
 
+.history-scroll {
+  /* Centers the arrow on the chips' 36px diagrams rather than on the whole chip, whose time label
+     below the diagram would pull it down. The offset is the chip's 1px border and 0.25rem top
+     padding plus half the diagram, less half this button. */
+  align-self: flex-start;
+  margin-top: calc(1px + 0.25rem + 18px - 1.85rem / 2);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.history-scroll svg {
+  display: block;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.history-scroll:hover:not(:disabled) {
+  background: var(--border);
+}
+
+.history-scroll:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
 .history-chip {
   display: flex;
   flex-direction: column;
@@ -621,6 +713,14 @@ main {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 1.25rem;
   line-height: 1.4;
+}
+
+/* The steps share a left edge, and the block of steps stays centered under the label. */
+.setup-steps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
 }
 
 .setup-step {

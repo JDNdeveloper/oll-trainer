@@ -3,11 +3,13 @@
 import { CASES, GROUPS, casesInGroup, getCase } from '../data/cases.ts';
 import { store, STATUSES, type SetupMode, type Status, type Weighting } from '../state/store.ts';
 import { currentAlg, currentAlgInfos } from '../logic/current.ts';
-import { makeSetup, prepareOllSetups, type Setup } from '../logic/setups.ts';
+import { makeSetup, prepareOllSetups, type CaseAlgInfo, type Setup, type SetupStep } from '../logic/setups.ts';
+import { checkAlg } from '../logic/algs.ts';
+import type { Pattern } from '../cube/oll.ts';
 import { caseStats } from '../logic/stats.ts';
 import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
-import { formatTime, h } from '../ui/dom.ts';
+import { formatTime, h, svgElement } from '../ui/dom.ts';
 import { isVideoModalOpen, openVideoModal, videoEmbed } from '../ui/video.ts';
 
 interface Attempt {
@@ -34,7 +36,33 @@ const trainer = {
   holdTimer: undefined as number | undefined,
   // True while the press that stopped the timer is still held, so its release does nothing.
   stopPressHeld: false,
+  // The algs the attempts' setups were made from, as given by algsKey.
+  algsKey: '',
+  // Set when the history strip's arrows scrolled it away from the current attempt. It only applies
+  // while anchorIndex is still the current attempt, so moving to another attempt brings it back.
+  stripScroll: undefined as { start: number; anchorIndex: number } | undefined,
 };
+
+function algsKey(infos: CaseAlgInfo[]): string {
+  return infos.map((info) => `${info.caseNumber}:${formatMoves(info.moves)}`).join('|');
+}
+
+// Remakes the setup of every attempt without a saved solve when a custom alg or orientation has
+// changed since the setups were made, so setups always perform the person's current algs. Attempts
+// with a saved solve keep the setup that was actually done.
+function refreshStaleSetups(): void {
+  const infos = currentAlgInfos();
+  const key = algsKey(infos);
+  if (key === trainer.algsKey) {
+    return;
+  }
+  trainer.algsKey = key;
+  for (const attempt of trainer.history) {
+    if (!attempt.savedTime) {
+      attempt.setup = makeSetup(store.settings.setupMode, attempt.caseNumber, infos);
+    }
+  }
+}
 
 export function selectedCases(): number[] {
   const selection = store.settings.selection;
@@ -59,6 +87,7 @@ function pickCase(pool: number[], avoid?: number): number {
 }
 
 function newAttempt(caseNumber: number): Attempt {
+  refreshStaleSetups();
   return { caseNumber, setup: makeSetup(store.settings.setupMode, caseNumber, currentAlgInfos()) };
 }
 
@@ -213,12 +242,20 @@ export function renderTrainerPage(root: HTMLElement): () => void {
       h: toggleReveal,
       H: toggleReveal,
       ArrowLeft: () => trainer.phase !== 'running' && goPrevious(),
-      ArrowRight: () => trainer.phase !== 'running' && goNext(),
+      ArrowRight: () => {
+        // Holding the key steps through the existing history but stops at its end, so a held key
+        // does not create a run of new attempts.
+        if (trainer.phase !== 'running' && (!event.repeat || trainer.index < trainer.history.length - 1)) {
+          goNext();
+        }
+      },
     };
+    // Held arrow keys repeat so the history can be scrolled quickly. Other keys act once per press.
+    const repeats = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
     const handler = handlers[event.key];
     if (handler) {
       event.preventDefault();
-      if (!event.repeat) {
+      if (!event.repeat || repeats) {
         handler();
       }
     }
@@ -255,6 +292,8 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     render();
   };
   let poolKey = selectedCases().join(',');
+  // Algs may have been edited on the Algs page while this page was closed.
+  refreshStaleSetups();
   syncWithPool();
   // Switching to OLL alg setups is instant once this table is built.
   const warmUp = window.setTimeout(() => prepareOllSetups(currentAlgInfos()), 300);
@@ -263,6 +302,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     if (trainer.phase === 'running') {
       return;
     }
+    refreshStaleSetups();
     const newPoolKey = selectedCases().join(',');
     if (newPoolKey !== poolKey) {
       poolKey = newPoolKey;
@@ -474,6 +514,18 @@ function selectionPanel(poolSize: number): HTMLElement {
   return details;
 }
 
+// The alg text and diagram for a setup step, taken from the moves the step performs. The person's
+// current alg is shown as they typed it when it matches. An older saved attempt whose alg has
+// since changed shows the moves it was made with.
+function stepAlg(step: SetupStep): { text: string; pattern: Pattern } {
+  const alg = currentAlg(step.caseNumber);
+  if (formatMoves(alg.usable.moves) === formatMoves(step.moves)) {
+    return { text: alg.usable.text, pattern: alg.pattern };
+  }
+  const text = formatMoves(step.moves);
+  return { text, pattern: checkAlg(text, step.caseNumber).pattern ?? alg.pattern };
+}
+
 function setupView(setup: Setup): HTMLElement {
   if (setup.kind === 'shortest') {
     return h('div', { class: 'setup' }, h('div', { class: 'setup-label' }, 'Setup from a solved top'), h('div', { class: 'setup-moves' }, formatMoves(setup.moves)));
@@ -487,16 +539,16 @@ function setupView(setup: Setup): HTMLElement {
   }
   return h('div', { class: 'setup' },
     h('div', { class: 'setup-label' }, setup.steps.length === 1 ? 'From a solved top, do this OLL alg' : 'From a solved top, do these two OLL algs'),
-    setup.steps.map((step, index) => {
-      const alg = currentAlg(step.caseNumber);
+    h('div', { class: 'setup-steps' }, setup.steps.map((step, index) => {
+      const alg = stepAlg(step);
       return h('div', { class: 'setup-step' },
         caseDiagram(alg.pattern, 56),
         h('div', {},
           h('div', { class: 'setup-step-label' }, setup.steps.length > 1 ? `${index + 1}. OLL ${step.caseNumber}` : `OLL ${step.caseNumber}`),
-          h('div', { class: 'setup-moves' }, alg.usable.text),
+          h('div', { class: 'setup-moves' }, alg.text),
         ),
       );
-    }),
+    })),
   );
 }
 
@@ -545,13 +597,29 @@ function answerInfo(attempt: Attempt): HTMLElement[] {
 
 const HISTORY_STRIP_LENGTH = 5;
 
+// A chevron icon drawn with SVG, so it sits exactly in the middle of its button. Text arrows sit
+// off center because of the font's baseline and side bearings.
+function chevron(points: string): SVGElement {
+  const icon = svgElement('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+  icon.append(svgElement('polyline', { points }));
+  return icon;
+}
+
 // The last few attempts as small diagrams with their saved times. The current attempt is
 // highlighted, and clicking another one goes back to it.
 function historyStrip(): HTMLElement {
   const length = trainer.history.length;
-  const start = Math.max(0, Math.min(length - HISTORY_STRIP_LENGTH, trainer.index));
+  const lastStart = Math.max(0, length - HISTORY_STRIP_LENGTH);
+  const followingStart = Math.max(0, Math.min(lastStart, trainer.index));
+  const scroll = trainer.stripScroll?.anchorIndex === trainer.index ? trainer.stripScroll : undefined;
+  const start = scroll ? Math.max(0, Math.min(lastStart, scroll.start)) : followingStart;
   const entries = trainer.history.slice(start, start + HISTORY_STRIP_LENGTH);
-  return h('div', { class: 'history-strip', 'aria-label': 'Recent attempts' }, entries.map((attempt, offset) => {
+  const scrollBy = (amount: number) => (event: Event) => {
+    (event.currentTarget as HTMLElement).blur();
+    trainer.stripScroll = { start: Math.max(0, Math.min(lastStart, start + amount)), anchorIndex: trainer.index };
+    actions.render();
+  };
+  const chips = entries.map((attempt, offset) => {
     const index = start + offset;
     const current = index === trainer.index;
     const time = attempt.savedTime ? formatTime(attempt.savedTime.milliseconds) : '-';
@@ -565,7 +633,24 @@ function historyStrip(): HTMLElement {
         actions.goTo(index);
       },
     }, caseDiagram(currentAlg(attempt.caseNumber).pattern, 36), h('span', {}, time));
-  }));
+  });
+  return h('div', { class: 'history-strip', 'aria-label': 'Recent attempts' },
+    h('button', {
+      class: 'history-scroll',
+      title: 'Show earlier attempts',
+      'aria-label': 'Show earlier attempts',
+      disabled: start <= 0,
+      onclick: scrollBy(-HISTORY_STRIP_LENGTH),
+    }, chevron('15 6 9 12 15 18')),
+    chips,
+    h('button', {
+      class: 'history-scroll',
+      title: 'Show later attempts',
+      'aria-label': 'Show later attempts',
+      disabled: start >= lastStart,
+      onclick: scrollBy(HISTORY_STRIP_LENGTH),
+    }, chevron('9 6 15 12 9 18')),
+  );
 }
 
 function mainView(attempt: Attempt): HTMLElement[] {

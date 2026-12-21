@@ -5,7 +5,7 @@
 
 import { CASES } from '../data/cases.ts';
 import { canonicalPattern, patternAfterMoves, type Pattern } from '../cube/oll.ts';
-import { invertMoves, moveCount, parseAlg, simplifyMoves, type Move } from '../cube/notation.ts';
+import { invertMoves, moveCount, parseAlg, simplifyMoves, toFaceTurns, type Move } from '../cube/notation.ts';
 import { caseForPattern } from './algs.ts';
 
 export interface SetupStep {
@@ -60,12 +60,14 @@ function knownAlgs(current: CaseAlgInfo[]): Move[][] {
 }
 
 // The fewest moves that create the target case from a solved top layer. Candidates are every
-// known alg run backwards or forwards, which covers the inverse of the case's own algs.
+// known alg run backwards or forwards, which covers the inverse of the case's own algs. Setups
+// use only U, D, L, R, F and B turns, like a scramble, so wide moves, slices and rotations in
+// the algs are rewritten as face turns.
 export function shortestSetup(target: number, current: CaseAlgInfo[]): Move[] {
   const targetCanonical = canonicalPatternOfCase(target);
   let best: Move[] | null = null;
   const consider = (moves: Move[]) => {
-    const trimmed = trimRotationsAndUTurns(moves);
+    const trimmed = trimRotationsAndUTurns(toFaceTurns(moves));
     if (best && moveCount(trimmed) >= moveCount(best)) {
       return;
     }

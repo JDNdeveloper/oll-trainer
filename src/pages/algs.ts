@@ -1,7 +1,7 @@
 // The alg page: every case with its status, alg, orientation, stats and video.
 
 import { CASES, GROUPS, casesInGroup, type OllCase } from '../data/cases.ts';
-import { store, type Status } from '../state/store.ts';
+import { store, STATUSES, type Status } from '../state/store.ts';
 import { currentAlg } from '../logic/current.ts';
 import { checkAlg, rotateAlg } from '../logic/algs.ts';
 import { caseStats, slownessKey } from '../logic/stats.ts';
@@ -18,12 +18,51 @@ interface PageState {
   sort: SortOrder;
   // The case whose alg is being edited.
   editing?: number;
+  // Only cases with one of these statuses are listed.
+  statusFilter: Set<Status>;
+  // Groups whose cases are hidden in the "By group" view.
+  collapsedGroups: Set<string>;
 }
 
-const pageState: PageState = { sort: 'group' };
+// The sort, filter and collapsed groups stay in this browser across visits. They are kept apart from the
+// store's data so they are not part of export, import or reset.
+const VIEW_STORAGE_KEY = 'oll-trainer-algs-view';
+const SORT_ORDERS: SortOrder[] = ['group', 'slowest', 'number'];
+
+const pageState: PageState = loadViewState();
+
+// Reads the saved view, ignoring anything unknown so stale or edited values still load.
+function loadViewState(): PageState {
+  const state: PageState = { sort: 'group', statusFilter: new Set(STATUSES), collapsedGroups: new Set() };
+  try {
+    const saved = JSON.parse(localStorage.getItem(VIEW_STORAGE_KEY) ?? '{}');
+    if (SORT_ORDERS.includes(saved.sort)) {
+      state.sort = saved.sort;
+    }
+    if (Array.isArray(saved.statusFilter)) {
+      state.statusFilter = new Set(STATUSES.filter((status) => saved.statusFilter.includes(status)));
+    }
+    if (Array.isArray(saved.collapsedGroups)) {
+      state.collapsedGroups = new Set(GROUPS.filter((group) => saved.collapsedGroups.includes(group)));
+    }
+  } catch {
+    // A corrupt value falls back to the defaults.
+  }
+  return state;
+}
+
+function saveViewState(): void {
+  localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify({
+    sort: pageState.sort,
+    statusFilter: [...pageState.statusFilter],
+    collapsedGroups: [...pageState.collapsedGroups],
+  }));
+}
 
 export function renderAlgsPage(root: HTMLElement): () => void {
+  // Every view change calls render, so saving here keeps the stored view current.
   const render = () => {
+    saveViewState();
     const scrollY = window.scrollY;
     root.replaceChildren(algsPage(render));
     window.scrollTo(0, scrollY);
@@ -46,40 +85,79 @@ function algsPage(render: () => void): HTMLElement {
       },
     }, label);
 
+  const filterButton = (status: Status) => {
+    const active = pageState.statusFilter.has(status);
+    return h('button', {
+      class: `status-filter ${status} ${active ? 'active' : ''}`,
+      'aria-pressed': active ? 'true' : 'false',
+      title: active ? `Hide ${status} cases` : `Show ${status} cases`,
+      onclick: () => {
+        if (active) {
+          pageState.statusFilter.delete(status);
+        } else {
+          pageState.statusFilter.add(status);
+        }
+        render();
+      },
+    }, `${counts[status]} ${status}`);
+  };
+
   const header = h(
     'div',
     { class: 'page-header' },
-    h('div', { class: 'status-summary' },
-      h('span', { class: 'status-chip unlearned' }, `${counts.unlearned} unlearned`),
-      h('span', { class: 'status-chip learning' }, `${counts.learning} learning`),
-      h('span', { class: 'status-chip finished' }, `${counts.finished} finished`),
-    ),
+    h('div', { class: 'status-summary' }, STATUSES.map(filterButton)),
     h('div', { class: 'segmented' }, sortButton('group', 'By group'), sortButton('slowest', 'Slowest'), sortButton('number', 'By number')),
     h('p', { class: 'hint' }, 'Click a diagram to cycle its status. Click an alg to edit it.'),
   );
 
+  const shown = (ollCase: OllCase) => pageState.statusFilter.has(store.caseData(ollCase.number).status);
   const sections: HTMLElement[] = [];
   if (pageState.sort === 'group') {
     for (const group of GROUPS) {
-      const cases = casesInGroup(group);
+      const groupCases = casesInGroup(group);
+      const cases = groupCases.filter(shown);
+      if (cases.length === 0) {
+        continue;
+      }
+      const collapsed = pageState.collapsedGroups.has(group);
+      const toggle = () => {
+        if (collapsed) {
+          pageState.collapsedGroups.delete(group);
+        } else {
+          pageState.collapsedGroups.add(group);
+        }
+        render();
+      };
       sections.push(
-        h('section', { class: 'group' },
-          h('h2', {}, group, h('a', { class: 'group-video', href: '#', onclick: (event: Event) => {
-            event.preventDefault();
-            openVideoModal(cases[0], group);
-          } }, `▶ ${formatVideoTime(cases[0].videoStart)}`)),
-          h('div', { class: 'case-grid' }, cases.map((ollCase) => caseCard(ollCase, render))),
+        h('section', { class: `group ${collapsed ? 'collapsed' : ''}` },
+          h('h2', {},
+            h('button', { class: 'group-toggle', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle },
+              h('span', { class: 'group-caret' }, collapsed ? '▸' : '▾'),
+              group,
+              h('span', { class: 'group-count' }, `${cases.length}`),
+            ),
+            h('a', { class: 'group-video', href: '#', onclick: (event: Event) => {
+              event.preventDefault();
+              openVideoModal(groupCases[0], group);
+            } }, `▶ ${formatVideoTime(groupCases[0].videoStart)}`),
+          ),
+          collapsed ? null : h('div', { class: 'case-grid' }, cases.map((ollCase) => caseCard(ollCase, render))),
         ),
       );
     }
   } else {
-    const cases = [...CASES];
+    const cases = CASES.filter(shown);
     if (pageState.sort === 'number') {
       cases.sort((a, b) => a.number - b.number);
     } else {
       cases.sort((a, b) => slownessKey(caseStats(store.times(b.number))) - slownessKey(caseStats(store.times(a.number))));
     }
-    sections.push(h('section', { class: 'group' }, h('div', { class: 'case-grid' }, cases.map((ollCase) => caseCard(ollCase, render)))));
+    if (cases.length > 0) {
+      sections.push(h('section', { class: 'group' }, h('div', { class: 'case-grid' }, cases.map((ollCase) => caseCard(ollCase, render)))));
+    }
+  }
+  if (sections.length === 0) {
+    sections.push(h('div', { class: 'empty' }, 'No cases match the selected statuses.'));
   }
   return h('div', { class: 'algs-page' }, header, sections);
 }

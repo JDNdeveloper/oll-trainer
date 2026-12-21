@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoves, invertMoves, parseAlg } from '../src/cube/notation.ts';
+import { formatMoves, invertMoves, parseAlg, toFaceTurns } from '../src/cube/notation.ts';
 import { applyMoves, solvedCube, normalizeOrientation, isFirstTwoLayersSolved } from '../src/cube/cube.ts';
 import { patternAfterMoves, SOLVED_PATTERN } from '../src/cube/oll.ts';
 import { CASES } from '../src/data/cases.ts';
@@ -33,6 +33,20 @@ describe('cube simulator', () => {
     expect(JSON.stringify(wide.map((s) => s.color + s.position + s.normal).sort())).toBe(
       JSON.stringify(split.map((s) => s.color + s.position + s.normal).sort()),
     );
+  });
+
+  // Every wide move, slice and rotation in the algs is rewritten, so this covers all of them.
+  it('leaves the cube in the same state after rewriting any video or alternate alg as face turns', () => {
+    const key = (moves: ReturnType<typeof parseAlg>['moves']) =>
+      JSON.stringify(normalizeOrientation(applyMoves(solvedCube(), moves)).map((s) => s.color + s.position + s.normal).sort());
+    for (const ollCase of CASES) {
+      for (const text of [ollCase.videoAlg, ...ollCase.alternates]) {
+        const moves = parseAlg(text).moves;
+        const faceTurns = toFaceTurns(moves);
+        expect(faceTurns.every((move) => 'UDLRFB'.includes(move.base))).toBe(true);
+        expect(key(faceTurns)).toBe(key(moves));
+      }
+    }
   });
 
   it('keeps F2L solved for every video alg', () => {
