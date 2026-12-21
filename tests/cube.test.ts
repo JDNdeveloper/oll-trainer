@@ -4,6 +4,7 @@ import { applyMoves, solvedCube, normalizeOrientation, isFirstTwoLayersSolved } 
 import { patternAfterMoves, SOLVED_PATTERN } from '../src/cube/oll.ts';
 import { CASES } from '../src/data/cases.ts';
 import { caseForPattern, checkAlg, dropLeadingRotation, rotateAlg } from '../src/logic/algs.ts';
+import { algSource } from '../src/logic/sources.ts';
 
 describe('parseAlg', () => {
   it('accepts brackets, curly primes, wide notation and the capital I spelling of l', () => {
@@ -77,6 +78,14 @@ describe('checkAlg', () => {
     expect(rotateAlg(rotated, -1)).toBe("R U R' U R U2 R'");
   });
 
+  it('keeps trigger parentheses when rotating an alg', () => {
+    expect(rotateAlg("(r U R' U') (r' F R F')", 1)).toBe("U' (r U R' U') (r' F R F')");
+    expect(rotateAlg("L F L' (U2 R U2' R' U2) L F' L'", 1)).toBe("U' L F L' (U2 R U2' R' U2) L F' L'");
+    // The U turn inside the bracket merges with the new one, and the bracket stays.
+    expect(rotateAlg("(U R U' R') F", -1)).toBe("(U2 R U' R') F");
+    expect(rotateAlg("(U R U' R') F", 1)).toBe("(R U' R') F");
+  });
+
   it('keeps every alternate and Badmephisto alg valid after dropping its leading rotations', () => {
     for (const ollCase of CASES) {
       for (const alg of [...ollCase.alternates, ...ollCase.badmephistoAlgs]) {
@@ -97,5 +106,15 @@ describe('checkAlg', () => {
   it('maps a pattern back to its case', () => {
     const pattern = patternAfterMoves(invertMoves(parseAlg("F R U R' U' F'").moves));
     expect(caseForPattern(pattern)).toBe(45);
+  });
+});
+
+describe('algSource', () => {
+  it('labels an alg that several sources have with the highest-priority source', () => {
+    const ollCase = CASES.find((candidate) => candidate.number === 1)!;
+    // Badmephisto's alg for OLL 1 is JPerm's site alg with trigger parentheses.
+    expect(algSource(ollCase, ollCase.badmephistoAlgs[0])).toBe('JPerm site');
+    expect(algSource(ollCase, `U ${ollCase.videoAlg}`)).toBe('JPerm video');
+    expect(algSource(ollCase, "R U R' U'")).toBe('Custom');
   });
 });

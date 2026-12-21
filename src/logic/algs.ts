@@ -66,12 +66,22 @@ export function rotateAlg(text: string, turns: number): string {
   const lead: Move = { base: 'U', amount: amount as 1 | 2 | 3 };
   const first = parsed.moves[0];
   if (first?.base === 'U') {
-    // Rewrites the leading U turn, keeping the rest of the user's text (and its brackets) as typed.
-    const match = /^\s*[(\[]?\s*U(\d*)('?)(\d*)\s*[)\]]?/.exec(text.replace(/[’‘′`´]/g, "'"));
-    const merged = simplifyMoves([lead, first]);
-    if (match && !/^\s*[(\[]/.test(text)) {
-      const rest = text.replace(/[’‘′`´]/g, "'").slice(match[0].length).trim();
-      return [formatMoves(merged), rest].filter(Boolean).join(' ');
+    // Rewrites the leading U turn in place, keeping the rest of the user's text (and its brackets,
+    // including one the U turn sits in) as typed.
+    const normalized = text.replace(/[’‘′`´]/g, "'");
+    const match = /^(\s*[(\[]*\s*)U\d*'?\d*(?![w\d'])/.exec(normalized);
+    if (match) {
+      const merged = formatMoves(simplifyMoves([lead, first]));
+      const rest = normalized.slice(match[0].length);
+      const result = `${match[1]}${merged}${rest}`
+        // A U turn that cancels out can leave an empty bracket or a space after an opening one.
+        .replace(/[(\[]\s*[)\]]/g, '')
+        .replace(/([(\[])\s+/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (formatMoves(simplifyMoves(parseAlg(result).moves)) === formatMoves(simplifyMoves([lead, ...parsed.moves]))) {
+        return result;
+      }
     }
     return formatMoves(simplifyMoves([lead, ...parsed.moves]));
   }

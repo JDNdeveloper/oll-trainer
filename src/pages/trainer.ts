@@ -450,6 +450,8 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
     layout.answerInfo.replaceChildren(...answerInfo(attempt));
     layout.answerButtons.replaceChildren(
       button('⤢ Larger video', () => openVideoModal(getCase(attempt.caseNumber), alg.text)),
+      // A new iframe starts back at the case's timestamp, and autoplay restarts it right away.
+      button('↺ Restart video', () => layout.video.replaceChildren(videoEmbed(getCase(attempt.caseNumber), true))),
       ...(trainer.revealed && trainer.phase !== 'stopped' ? [button('Hide (H)', actions.toggleReveal)] : []),
     );
   } else {

@@ -3,13 +3,14 @@
 //
 // Inputs, all in scripts/data/:
 // - video_segments.json: [start second, alg] for each case segment, read from the video's frames.
+//   Each alg is written as it appears on screen, with triggers in parentheses.
 // - jperm_algs.json: each case's algs, group and probability, from https://jperm.net/algs/oll.
 // - badmephisto_algs.json: each case's algs from Badmephisto's OLL page, by standard OLL number.
 // The numbered alg list below is from the video's description.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { parseAlg } from '../src/cube/notation.ts';
+import { parseAlg, formatMoves } from '../src/cube/notation.ts';
 import { patternSolvedBy, canonicalPattern } from '../src/cube/oll.ts';
 const dataDirectory = fileURLToPath(new URL('./data/', import.meta.url));
 const outputPath = fileURLToPath(new URL('../src/data/cases.json', import.meta.url));
@@ -152,6 +153,7 @@ for (const entry of badmephisto) {
 const segments: [number, string][] = JSON.parse(readFileSync(dataDirectory + 'video_segments.json', 'utf8'));
 const startByCase = new Map<number, number>();
 const videoOrder: number[] = [];
+const onScreenAlgs = new Map<number, string>();
 for (const [start, alg] of segments) {
   const solved = identify(alg);
   if (typeof solved !== 'number') {
@@ -165,7 +167,13 @@ for (const [start, alg] of segments) {
   if (patternSolvedBy(parseAlg(videoAlgs.get(solved)!).moves) !== patternSolvedBy(parseAlg(alg).moves)) {
     problems.push(`Segment at ${start}s expects a different orientation than the description alg for OLL ${solved}`);
   }
+  // The site shows the on-screen alg, which groups triggers in parentheses, so it must be the same
+  // moves as the description's alg.
+  if (formatMoves(parseAlg(videoAlgs.get(solved)!).moves) !== formatMoves(parseAlg(alg).moves)) {
+    problems.push(`Segment at ${start}s (${alg}) is not the description alg for OLL ${solved}`);
+  }
   startByCase.set(solved, start);
+  onScreenAlgs.set(solved, alg);
   videoOrder.push(solved);
 }
 if (problems.length > 0) {
@@ -181,7 +189,7 @@ const cases = videoOrder.map((number, index) => {
     group: chapters.filter(([chapterStart]) => chapterStart <= start + 0.5).pop()![1],
     videoStart: Math.floor(start),
     videoEnd: Math.ceil(next),
-    videoAlg: videoAlgs.get(number),
+    videoAlg: onScreenAlgs.get(number),
     alternates: entry.algs,
     badmephistoAlgs: badmephisto.find((candidate) => candidate.n === number)?.algs ?? [],
     probability: entry.prob,

@@ -392,8 +392,13 @@ main {
 
 .case-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.3rem 0.5rem;
+}
+
+.case-title > * {
+  white-space: nowrap;
 }
 
 .case-number {
@@ -444,10 +449,6 @@ main {
   font-size: 0.85rem;
 }
 
-.editor-message.ok {
-  color: var(--finished);
-}
-
 .editor-buttons {
   display: flex;
   gap: 0.4rem;
@@ -457,7 +458,6 @@ main {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  align-items: flex-start;
 }
 
 .alternate {
@@ -465,13 +465,49 @@ main {
   align-items: center;
   gap: 0.5rem;
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   text-align: left;
   padding: 0.25rem 0.5rem;
 }
 
 .alternate .diagram {
   flex: none;
+}
+
+.alternate-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.source-pill {
+  flex: none;
+  margin-left: auto;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-family: system-ui, sans-serif;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.source-jperm-video {
+  color: #2fb36b;
+  background: rgb(47 179 107 / 12%);
+}
+
+.source-jperm-site {
+  color: #4f8cff;
+  background: rgb(79 140 255 / 12%);
+}
+
+.source-custom {
+  color: var(--muted);
+  background: var(--panel-2);
+}
+
+.source-badmephisto {
+  color: #ff9f43;
+  background: rgb(255 159 67 / 12%);
 }
 
 .case-actions {

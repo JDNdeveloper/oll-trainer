@@ -4,11 +4,11 @@ import { CASES, GROUPS, casesInGroup, type OllCase } from '../data/cases.ts';
 import { store, STATUSES, type Status } from '../state/store.ts';
 import { currentAlg } from '../logic/current.ts';
 import { checkAlg, dropLeadingRotation, rotateAlg } from '../logic/algs.ts';
+import { algChoices, algSource, type AlgSource } from '../logic/sources.ts';
 import { caseStats, slownessKey } from '../logic/stats.ts';
 import { caseDiagram } from '../ui/diagram.ts';
 import { formatTime, h } from '../ui/dom.ts';
 import { formatVideoTime, openVideoModal } from '../ui/video.ts';
-import { parseAlg, formatMoves } from '../cube/notation.ts';
 
 type SortOrder = 'group' | 'slowest' | 'number';
 
@@ -182,7 +182,8 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
     caseDiagram(alg.pattern, 88),
   );
 
-  const algArea = pageState.editing === ollCase.number ? algEditor(ollCase, render) : h(
+  const editor = pageState.editing === ollCase.number ? algEditor(ollCase, render) : undefined;
+  const algArea = editor ? editor.editor : h(
     'button',
     {
       class: `alg-text ${alg.check.error ? 'invalid' : ''}`,
@@ -211,12 +212,18 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
     h('div', { class: 'case-top' },
       diagramButton,
       h('div', { class: 'case-info' },
-        h('div', { class: 'case-title' }, h('span', { class: 'case-number' }, `OLL ${ollCase.number}`), h('span', { class: `status-chip ${data.status}` }, STATUS_LABELS[data.status])),
+        h('div', { class: 'case-title' },
+          h('span', { class: 'case-number' }, `OLL ${ollCase.number}`),
+          h('span', { class: `status-chip ${data.status}` }, STATUS_LABELS[data.status]),
+          sourcePill(algSource(ollCase, alg.text)),
+        ),
         algArea,
         alg.check.error ? h('div', { class: 'error' }, alg.check.error) : null,
-        alg.isCustom ? h('div', { class: 'muted' }, 'Custom alg') : null,
       ),
     ),
+    // The alg picker spans the whole card rather than the column beside the diagram, so long algs
+    // have room.
+    editor?.picker,
     h('div', { class: 'case-actions' },
       h('button', { class: 'icon-button', title: 'Turn the diagram counterclockwise', 'aria-label': 'Turn counterclockwise', onclick: rotate(-1) }, '⟲'),
       h('button', { class: 'icon-button', title: 'Turn the diagram clockwise', 'aria-label': 'Turn clockwise', onclick: rotate(1) }, '⟳'),
@@ -229,15 +236,21 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
   );
 }
 
-// Stores an alg as custom only when it differs from the video's alg.
+// Stores an alg as custom only when its text differs from the video's alg. Text is compared rather
+// than moves, so the same moves with different trigger parentheses are kept as the person wrote them.
 function normalizedCustom(ollCase: OllCase, text: string): string | undefined {
-  const same = formatMoves(parseAlg(text).moves) === formatMoves(parseAlg(ollCase.videoAlg).moves);
-  return same ? undefined : text;
+  const normalize = (alg: string) => alg.replace(/[’‘′`´]/g, "'").replace(/\s+/g, ' ').trim();
+  return normalize(text) === normalize(ollCase.videoAlg) ? undefined : text;
 }
 
-function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
+function sourcePill(source: AlgSource): HTMLElement {
+  return h('span', { class: `source-pill source-${source.toLowerCase().replace(/\s+/g, '-')}` }, source);
+}
+
+// The editor sits beside the case's diagram, and the picker of known algs sits below them.
+function algEditor(ollCase: OllCase, render: () => void): { editor: HTMLElement; picker: HTMLElement } {
   const alg = currentAlg(ollCase.number);
-  const message = h('div', { class: 'editor-message' });
+  const message = h('div', { class: 'editor-message error' });
   // A textarea wraps long algs onto more lines, so the whole alg stays visible while editing.
   const input = h('textarea', {
     class: 'alg-input',
@@ -257,8 +270,9 @@ function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
   const showCheck = () => {
     fitHeight();
     const check = checkAlg(input.value, ollCase.number);
-    message.textContent = check.error ?? '✓ Solves this case';
-    message.className = `editor-message ${check.error ? 'error' : 'ok'}`;
+    // The message only appears when the alg has a problem.
+    message.textContent = check.error ? "This alg doesn't solve the case" : '';
+    message.hidden = !check.error;
   };
   const save = () => {
     store.setCustomAlg(ollCase.number, normalizedCustom(ollCase, dropLeadingRotation(input.value.replace(/\s+/g, ' ').trim())));
@@ -284,46 +298,30 @@ function algEditor(ollCase: OllCase, render: () => void): HTMLElement {
     input.select();
     showCheck();
   });
-  // Each choice drops its leading y rotations, so its diagram shows how the cube is held for it.
-  // Choices that are the same alg once the rotations are gone are listed once, labeled with the
-  // first source that has it, so the list order sets the label's precedence.
-  const choices: { text: string; source: string }[] = [];
-  const seenMoves = new Set<string>();
-  const sourcedAlgs: [string, string][] = [
-    [ollCase.videoAlg, 'JPerm video'],
-    ...ollCase.alternates.map((alg): [string, string] => [alg, 'JPerm site']),
-    ...ollCase.badmephistoAlgs.map((alg): [string, string] => [alg, 'Badmephisto']),
-  ];
-  for (const [original, source] of sourcedAlgs) {
-    const text = dropLeadingRotation(original);
-    const key = formatMoves(parseAlg(text).moves);
-    if (!seenMoves.has(key)) {
-      seenMoves.add(key);
-      choices.push({ text, source });
-    }
-  }
-  return h('div', { class: 'alg-editor' },
+  const editor = h('div', { class: 'alg-editor' },
     input,
     message,
     h('div', { class: 'editor-buttons' },
       h('button', { class: 'primary', onclick: save }, 'Save'),
       h('button', { onclick: cancel }, 'Cancel'),
     ),
-    h('div', { class: 'alternates' },
-      h('div', { class: 'muted' }, 'Pick an alg:'),
-      choices.map(({ text, source }) => {
-        const pattern = checkAlg(text, ollCase.number).pattern;
-        return h('button', {
-          class: 'alternate',
-          onclick: () => {
-            input.value = text;
-            showCheck();
-            input.focus();
-          },
-        },
-        pattern ? caseDiagram(pattern, 32) : null,
-        h('span', {}, `${text} (${source})`));
-      }),
-    ),
   );
+  const picker = h('div', { class: 'alternates' },
+    h('div', { class: 'muted' }, 'Pick an alg:'),
+    algChoices(ollCase).map(({ text, source }) => {
+      const pattern = checkAlg(text, ollCase.number).pattern;
+      return h('button', {
+        class: 'alternate',
+        onclick: () => {
+          input.value = text;
+          showCheck();
+          input.focus();
+        },
+      },
+      pattern ? caseDiagram(pattern, 38) : null,
+      h('span', { class: 'alternate-text' }, text),
+      sourcePill(source));
+    }),
+  );
+  return { editor, picker };
 }
