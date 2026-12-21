@@ -1,0 +1,34 @@
+{
+  "name": "oll-trainer",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "deploy": "npm run build && wrangler deploy",
+    "build:cases": "node --experimental-strip-types --no-warnings scripts/build_cases.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JDNdeveloper/oll-trainer.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/JDNdeveloper/oll-trainer/issues"
+  },
+  "homepage": "https://github.com/JDNdeveloper/oll-trainer#readme",
+  "description": "Practice site for the 57 OLL cases",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  },
+  "type": "module",
+  "private": true
+}
