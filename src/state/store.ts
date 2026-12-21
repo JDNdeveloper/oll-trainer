@@ -6,7 +6,7 @@ export type Status = 'unlearned' | 'learning' | 'finished';
 export const STATUSES: Status[] = ['unlearned', 'learning', 'finished'];
 
 export type SetupMode = 'shortest' | 'oll';
-export type Weighting = 'equal' | 'realistic';
+export type Weighting = 'rotation' | 'equal' | 'realistic';
 
 export interface Selection {
   // "status" drills every case with one of the chosen statuses. "cases" drills hand-picked cases.
@@ -59,7 +59,7 @@ export function defaultSettings(): Settings {
   return {
     holdToStart: false,
     advanceOnStop: false,
-    weighting: 'equal',
+    weighting: 'rotation',
     setupMode: 'shortest',
     selection: { mode: 'status', statuses: ['learning'], cases: [] },
   };

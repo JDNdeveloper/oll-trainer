@@ -159,6 +159,7 @@ function settingsPage(render: () => void): HTMLElement {
       ], settings.setupMode, (setupMode) => store.updateSettings({ setupMode })),
       h('h3', {}, 'Case weighting'),
       radioGroup<Weighting>('weighting', [
+        ['rotation', 'Rotation: every selected case comes up once, in random order, before any repeats'],
         ['equal', 'Equal: every selected case is equally likely'],
         ['realistic', 'Realistic: cases come up as often as in real solves'],
       ], settings.weighting, (weighting) => store.updateSettings({ weighting })),

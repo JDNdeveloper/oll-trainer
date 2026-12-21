@@ -42,6 +42,8 @@ Both modes ignore how the top layer ends up turned and never add U turns.
 
 Each attempt stores its case and its setup when it is created, so going back shows exactly the same attempt. Going forward replays later attempts before a new one is made. Saving a time on an attempt that already has one replaces it, which lets a person go back and redo a bad solve. Switching setup modes rebuilds the setup of every attempt without a saved time.
 
+The rotation weighting works out which cases are left in the current round by replaying the history, so it needs no state of its own. A case counts once it has been shown, even if it was skipped. The history is not saved, so reloading the page starts a new round.
+
 ## Saved data
 
 localStorage holds one JSON object with three parts: settings (including trainer selections), case data (statuses and custom algs) and solve times. Export, import and reset each work on any combination of the parts. Loading fills in defaults for anything missing, so older or partial exports still load.

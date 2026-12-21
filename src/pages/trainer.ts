@@ -6,6 +6,7 @@ import { currentAlg, currentAlgInfos } from '../logic/current.ts';
 import { makeSetup, prepareOllSetups, type CaseAlgInfo, type Setup, type SetupStep } from '../logic/setups.ts';
 import { checkAlg } from '../logic/algs.ts';
 import type { Pattern } from '../cube/oll.ts';
+import { casesLeftInRound } from '../logic/rotation.ts';
 import { caseStats } from '../logic/stats.ts';
 import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
@@ -73,7 +74,10 @@ export function selectedCases(): number[] {
 }
 
 function pickCase(pool: number[], avoid?: number): number {
-  const candidates = pool.length > 1 ? pool.filter((number) => number !== avoid) : pool;
+  const eligible = store.settings.weighting === 'rotation'
+    ? casesLeftInRound(pool, trainer.history.map((attempt) => attempt.caseNumber))
+    : pool;
+  const candidates = eligible.length > 1 ? eligible.filter((number) => number !== avoid) : eligible;
   const weight = (number: number) => (store.settings.weighting === 'realistic' ? getCase(number).probability : 1);
   const total = candidates.reduce((sum, number) => sum + weight(number), 0);
   let roll = Math.random() * total;
@@ -478,9 +482,9 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
   }
 }
 
-function segmented<T extends string>(options: [T, string][], current: T, onChange: (value: T) => void, disabled = false): HTMLElement {
-  return h('div', { class: 'segmented' }, options.map(([value, label]) =>
-    button(label, () => onChange(value), { class: `segment ${value} ${current === value ? 'active' : ''}`, disabled }),
+function segmented<T extends string>(options: [value: T, label: string, title?: string][], current: T, onChange: (value: T) => void, disabled = false): HTMLElement {
+  return h('div', { class: 'segmented' }, options.map(([value, label, title = false]) =>
+    button(label, () => onChange(value), { class: `segment ${value} ${current === value ? 'active' : ''}`, disabled, title }),
   ));
 }
 
@@ -503,7 +507,11 @@ function controlsBar(render: () => void, poolSize: number): HTMLElement {
       ),
       h('div', { class: 'control' },
         h('span', { class: 'control-label' }, 'Weighting'),
-        segmented<Weighting>([['equal', 'Equal'], ['realistic', 'Realistic']], settings.weighting, (weighting) => store.updateSettings({ weighting })),
+        segmented<Weighting>([
+          ['rotation', 'Rotation', 'Every selected case comes up once, in random order, before any repeats'],
+          ['equal', 'Equal', 'Every selected case is equally likely'],
+          ['realistic', 'Realistic', 'Cases come up as often as in real solves'],
+        ], settings.weighting, (weighting) => store.updateSettings({ weighting })),
       ),
     ),
   );

@@ -31,7 +31,7 @@ A static site for learning and drilling the 57 OLL cases. It is inspired by http
 -   By default, the trainer drills the learning cases.
 -   You can turn on any combination of the three statuses (unlearned, learning, finished).
 -   You can also drill specific groups, and choose exactly which cases in each group to include.
--   Cases are chosen at random from the selected set. The weighting defaults to equal, and can be switched to realistic (each case weighted by how often it occurs in real solves). The weighting control is on the trainer page as well as the settings page.
+-   Cases are chosen at random from the selected set. The weighting defaults to rotation (every selected case comes up once, in random order, before any repeats), and can be switched to equal (every case is equally likely each time) or realistic (each case weighted by how often it occurs in real solves). The weighting control is on the trainer page as well as the settings page.
 
 ### Setup sequence
 
