@@ -736,6 +736,7 @@ button:has(> .icon),
 
 .control {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -841,7 +842,7 @@ button:has(> .icon),
 .history-strip {
   display: flex;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.1rem;
   min-height: 58px;
 }
 
@@ -884,7 +885,7 @@ button:has(> .icon),
   flex-direction: column;
   align-items: center;
   gap: 0.15rem;
-  padding: 0.25rem 0.35rem;
+  padding: 0.25rem 0;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
@@ -1008,7 +1009,7 @@ button:has(> .icon),
 }
 
 .trainer-buttons button {
-  padding: 0.7rem 0.3rem;
+  padding: 0.7rem 0;
   white-space: nowrap;
 }
 
@@ -1018,6 +1019,7 @@ button:has(> .icon),
 
 .trainer-status {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
@@ -1147,7 +1149,7 @@ button:has(> .icon),
   }
 
   .attempt {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .attempt-side {
