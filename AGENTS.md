@@ -8,8 +8,12 @@ A static site for learning and drilling the 57 OLL cases, built around JPerm's O
 -   `npm test`: run the Vitest tests.
 -   `npm run typecheck`: typecheck with `tsc`.
 -   `npm run build`: typecheck and build to `dist/`.
--   `npm run deploy`: build and deploy to the Cloudflare Workers project `oll-trainer`.
+-   `npm run deploy`: manually build and deploy to the Cloudflare Workers project `oll-trainer`. Pushes to `main` deploy automatically, so this is rarely needed.
 -   `npm run build:cases`: rebuild `src/data/cases.json` from `scripts/data/`. See `docs/video_mapping.md`.
+
+## Deployment
+
+Every push to `main` goes live through Cloudflare Workers Builds, which runs `npm test && npm run build` and then `npx wrangler deploy`. A failing test or build blocks the deploy. Other branches are not built. The build settings live in the Cloudflare dashboard under the Worker's Settings > Builds, not in this repo.
 
 ## Conventions
 

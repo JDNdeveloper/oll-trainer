@@ -15,4 +15,6 @@ npm install
 npm run dev
 ```
 
+Pushes to `main` deploy automatically to Cloudflare.
+
 See `AGENTS.md` for all commands and `docs/` for the requirements and design.
