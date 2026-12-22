@@ -81,6 +81,7 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 ## Platform
 
 -   The site must work well on phones (touch timer, responsive layout, video embeds sized for small screens).
+-   The site can be installed on a phone's home screen and opens there without any browser UI (`public/manifest.webmanifest`).
 -   Stack: Vite with TypeScript, deployed as static assets to a Cloudflare Workers project named `oll-trainer`.
 
 ## Meta
