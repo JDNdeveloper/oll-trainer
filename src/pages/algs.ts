@@ -1,7 +1,7 @@
 // The alg page: every case with its status, alg, orientation, stats and video.
 
 import { CASES, GROUPS, PROBABILITY_TOTAL, casesInGroup, type OllCase } from '../data/cases.ts';
-import { store, STATUSES, type Status } from '../state/store.ts';
+import { nextStatus, store, STATUSES, type Status } from '../state/store.ts';
 import { currentAlg } from '../logic/current.ts';
 import { algSource } from '../logic/sources.ts';
 import { caseStats, slownessKey } from '../logic/stats.ts';
@@ -30,6 +30,63 @@ const VIEW_STORAGE_KEY = 'oll-trainer-algs-view';
 const SORT_ORDERS: SortOrder[] = ['group', 'slowest', 'number'];
 
 const pageState: PageState = loadViewState();
+
+// How long a case stays listed after a status change filters it out.
+const HIDE_DELAY_SECONDS = 5;
+
+interface PendingHide {
+  secondsLeft: number;
+  timer: number;
+}
+
+// The countdowns for cases that a status change filtered out and that are still listed, by case number.
+const pendingHides = new Map<number, PendingHide>();
+
+// Changes a case's status. If the filters hide the new status, the case stays listed, highlighted, for a
+// few seconds, so a misclick can be undone and the list does not jump right away.
+function cycleStatus(number: number, render: () => void): void {
+  cancelHide(number);
+  const next = nextStatus(store.caseData(number).status);
+  if (!pageState.statusFilter.has(next)) {
+    scheduleHide(number, render);
+  }
+  // Storing the status re-renders the page, so the countdown has to be in place first.
+  store.setStatus(number, next);
+}
+
+function scheduleHide(number: number, render: () => void): void {
+  const pending: PendingHide = {
+    secondsLeft: HIDE_DELAY_SECONDS,
+    timer: window.setInterval(() => {
+      pending.secondsLeft = Math.max(0, pending.secondsLeft - 1);
+      // Rendering would discard the text typed into an open alg editor, so only the label changes until the
+      // countdown is over and no editor is open.
+      if (pending.secondsLeft === 0 && pageState.editing === undefined) {
+        cancelHide(number);
+        render();
+        return;
+      }
+      document.querySelector(`#case-${number} .hiding-label`)?.replaceChildren(hidingText(pending));
+    }, 1000),
+  };
+  pendingHides.set(number, pending);
+}
+
+function hidingText(pending: PendingHide): string {
+  return pending.secondsLeft > 0 ? `Hiding in ${pending.secondsLeft}...` : 'Hiding after edit...';
+}
+
+// Stops a case's countdown. The case is then listed only if the filters show its status.
+function cancelHide(number: number): void {
+  window.clearInterval(pendingHides.get(number)?.timer);
+  pendingHides.delete(number);
+}
+
+function cancelAllHides(): void {
+  for (const number of [...pendingHides.keys()]) {
+    cancelHide(number);
+  }
+}
 
 // Reads the saved view, ignoring anything unknown so stale or edited values still load.
 function loadViewState(): PageState {
@@ -68,7 +125,11 @@ export function renderAlgsPage(root: HTMLElement): () => void {
     window.scrollTo(0, scrollY);
   };
   render();
-  return store.subscribe(render);
+  const unsubscribe = store.subscribe(render);
+  return () => {
+    cancelAllHides();
+    unsubscribe();
+  };
 }
 
 function algsPage(render: () => void): HTMLElement {
@@ -97,6 +158,8 @@ function algsPage(render: () => void): HTMLElement {
         } else {
           pageState.statusFilter.add(status);
         }
+        // Changing the filters applies them to every case right away.
+        cancelAllHides();
         render();
       },
     }, `${counts[status]} ${status}`);
@@ -110,7 +173,8 @@ function algsPage(render: () => void): HTMLElement {
     h('p', { class: 'hint' }, 'Click a diagram to cycle its status. Click an alg to edit it.'),
   );
 
-  const shown = (ollCase: OllCase) => pageState.statusFilter.has(store.caseData(ollCase.number).status);
+  const shown = (ollCase: OllCase) =>
+    pageState.statusFilter.has(store.caseData(ollCase.number).status) || pendingHides.has(ollCase.number);
   const sections: HTMLElement[] = [];
   if (pageState.sort === 'group') {
     for (const group of GROUPS) {
@@ -177,7 +241,7 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
       class: 'diagram-button',
       title: `${STATUS_LABELS[data.status]}. Click to change.`,
       'aria-label': `OLL ${ollCase.number}, ${STATUS_LABELS[data.status]}. Click to change status.`,
-      onclick: () => store.cycleStatus(ollCase.number),
+      onclick: () => cycleStatus(ollCase.number, render),
     },
     caseDiagram(alg.pattern, 88),
   );
@@ -226,9 +290,11 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
     h('span', { class: 'case-odds', title: `Comes up in ${oddsPercent}% of solves` }, `1 in ${oneIn}`),
   );
 
+  const pendingHide = pendingHides.get(ollCase.number);
   return h(
     'article',
-    { class: `case-card status-${data.status}`, id: `case-${ollCase.number}` },
+    { class: `case-card status-${data.status} ${pendingHide ? 'hiding' : ''}`, id: `case-${ollCase.number}` },
+    pendingHide ? h('span', { class: 'hiding-label' }, hidingText(pendingHide)) : null,
     h('div', { class: 'case-top' },
       diagramButton,
       h('div', { class: 'case-info' },

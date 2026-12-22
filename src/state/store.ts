@@ -5,6 +5,11 @@ import { CASES } from '../data/cases.ts';
 export type Status = 'unlearned' | 'learning' | 'finished';
 export const STATUSES: Status[] = ['unlearned', 'learning', 'finished'];
 
+// The status that cycling moves to, going back to the first after the last.
+export function nextStatus(status: Status): Status {
+  return STATUSES[(STATUSES.indexOf(status) + 1) % STATUSES.length];
+}
+
 export type SetupMode = 'shortest' | 'oll';
 export type Weighting = 'rotation' | 'equal' | 'realistic';
 
@@ -142,11 +147,6 @@ class Store {
   setStatus(number: number, status: Status): void {
     this.data.caseData[number] = { ...this.data.caseData[number], status };
     this.save();
-  }
-
-  cycleStatus(number: number): void {
-    const current = STATUSES.indexOf(this.caseData(number).status);
-    this.setStatus(number, STATUSES[(current + 1) % STATUSES.length]);
   }
 
   // Saves a custom alg. An absent or empty alg goes back to the video's alg.

@@ -369,6 +369,30 @@ main {
   border-color: var(--finished);
 }
 
+/* A case that its new status filters out, shown for a few seconds before it is hidden. */
+.case-card.hiding {
+  position: relative;
+  border-style: dashed;
+}
+
+.case-card.hiding > :not(.hiding-label) {
+  opacity: 0.45;
+}
+
+/* The label sits on the card's top border, so showing it does not move the card's contents. */
+.hiding-label {
+  position: absolute;
+  top: -0.7rem;
+  right: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .case-top {
   display: flex;
   gap: 0.75rem;

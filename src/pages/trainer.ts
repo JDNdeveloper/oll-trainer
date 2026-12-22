@@ -1,7 +1,7 @@
 // The trainer page: shows a case and its setup, times the solve, and keeps a history of attempts.
 
 import { CASES, GROUPS, casesInGroup, getCase } from '../data/cases.ts';
-import { store, STATUSES, type SetupMode, type Status, type Weighting } from '../state/store.ts';
+import { nextStatus, store, STATUSES, type SetupMode, type Status, type Weighting } from '../state/store.ts';
 import { currentAlg, currentAlgInfos } from '../logic/current.ts';
 import { makeSetup, prepareOllSetups, type CaseAlgInfo, type Setup, type SetupStep } from '../logic/setups.ts';
 import { checkAlg } from '../logic/algs.ts';
@@ -288,8 +288,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
   const cycleStatus = () => {
     const attempt = currentAttempt();
     if (attempt) {
-      const current = STATUSES.indexOf(store.caseData(attempt.caseNumber).status);
-      setStatus(STATUSES[(current + 1) % STATUSES.length]);
+      setStatus(nextStatus(store.caseData(attempt.caseNumber).status));
     }
   };
   const toggleReveal = () => {
