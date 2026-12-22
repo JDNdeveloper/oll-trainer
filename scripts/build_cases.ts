@@ -5,6 +5,8 @@
 // - video_segments.json: [start second, end second, alg] for each case segment, read from the
 //   video's frames.
 //   Each alg is written as it appears on screen, with triggers in parentheses.
+// - clip_exceptions.json: the OLL numbers whose clip starts a second earlier or ends a second later,
+//   because the usual rounding would cut off a turn.
 // - jperm_algs.json: each case's algs, group and probability, from https://jperm.net/algs/oll.
 // - badmephisto_algs.json: each case's algs from Badmephisto's OLL page, by standard OLL number.
 // The numbered alg list below is from the video's description.
@@ -182,6 +184,10 @@ if (problems.length > 0) {
   throw new Error(`Data problems:\n${problems.join('\n')}`);
 }
 
+const clipExceptions: { startOneSecondEarlier: number[]; endOneSecondLater: number[] } = JSON.parse(
+  readFileSync(dataDirectory + 'clip_exceptions.json', 'utf8'),
+);
+
 const cases = videoOrder.map((number) => {
   const { start, end } = timesByCase.get(number)!;
   const entry = jperm.find((candidate) => candidate.n === number)!;
@@ -189,9 +195,10 @@ const cases = videoOrder.map((number) => {
     number,
     group: chapters.filter(([chapterStart]) => chapterStart <= start + 0.5).pop()![1],
     // Embeds only take whole seconds. Rounding the start up and the end down keeps the clip inside
-    // this case's segment, even when the player stops slightly late.
-    videoStart: Math.ceil(start),
-    videoEnd: Math.floor(end - PLAYER_STOP_DELAY_SECONDS),
+    // this case's segment, even when the player stops slightly late. The exceptions are cases where
+    // that would cut off a turn, which is worse than briefly showing the neighboring case.
+    videoStart: Math.ceil(start) - (clipExceptions.startOneSecondEarlier.includes(number) ? 1 : 0),
+    videoEnd: Math.floor(end - PLAYER_STOP_DELAY_SECONDS) + (clipExceptions.endOneSecondLater.includes(number) ? 1 : 0),
     videoAlg: onScreenAlgs.get(number),
     alternates: entry.algs,
     badmephistoAlgs: badmephisto.find((candidate) => candidate.n === number)?.algs ?? [],

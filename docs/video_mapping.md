@@ -19,6 +19,7 @@ Each case's default alg, orientation, group and video timestamps come from JPerm
     -   Each segment's alg is matched to its case by the pattern it solves, and must expect the same orientation as the description's alg.
     -   Every JPerm alternate and Badmephisto alg must solve its numbered case.
     -   A case's group is the chapter its segment starts in, and its clip is its segment with the start rounded up and the end rounded down to whole seconds, so the clip shows only that case. A segment that ends just after a whole second loses that second too, since YouTube's player stops slightly late.
+    -   `scripts/data/clip_exceptions.json` lists the cases where that rounding would cut off a turn, judged by eye from the frames at each clip's start and end. Those clips start a second earlier or end a second later, so they can briefly show the neighboring case or a title card. Tilting the cube to show the case does not count as a turn.
 
 ## Orientation
 
