@@ -62,3 +62,7 @@ export function formatTime(milliseconds: number | undefined): string {
   const minutes = Math.floor(seconds / 60);
   return `${minutes}:${(seconds - minutes * 60).toFixed(2).padStart(5, '0')}`;
 }
+
+export function formatSolveCount(count: number): string {
+  return `${count} ${count === 1 ? 'solve' : 'solves'}`;
+}

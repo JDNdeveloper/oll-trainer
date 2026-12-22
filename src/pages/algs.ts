@@ -6,7 +6,7 @@ import { currentAlg } from '../logic/current.ts';
 import { algSource } from '../logic/sources.ts';
 import { caseStats, slownessKey } from '../logic/stats.ts';
 import { caseDiagram } from '../ui/diagram.ts';
-import { formatTime, h } from '../ui/dom.ts';
+import { formatSolveCount, formatTime, h } from '../ui/dom.ts';
 import { algEditor, rotateButtons, setSourcePill, sourcePill } from '../ui/editor.ts';
 import { formatVideoTime, openVideoModal } from '../ui/video.ts';
 
@@ -222,7 +222,7 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
     stats.averageOfTwelve !== undefined
       ? h('span', {}, 'ao12 ', h('b', {}, formatTime(stats.averageOfTwelve)))
       : h('span', { title: 'Mean of all solves. ao12 appears after 12 solves.' }, 'Mean ', h('b', {}, formatTime(stats.mean))),
-    h('span', {}, `${stats.count} solves`),
+    h('span', {}, formatSolveCount(stats.count)),
     h('span', { class: 'case-odds', title: `Comes up in ${oddsPercent}% of solves` }, `1 in ${oneIn}`),
   );
 

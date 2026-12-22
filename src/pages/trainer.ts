@@ -11,7 +11,7 @@ import { algSource } from '../logic/sources.ts';
 import { caseStats } from '../logic/stats.ts';
 import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
-import { formatTime, h, icon, svgElement } from '../ui/dom.ts';
+import { formatSolveCount, formatTime, h, icon, svgElement } from '../ui/dom.ts';
 import { algEditor, rotateButtons, setSourcePill, type AlgEditor } from '../ui/editor.ts';
 import { isVideoModalOpen, openVideoModal, replayVideo, videoEmbed } from '../ui/video.ts';
 
@@ -782,7 +782,7 @@ function answerInfo(attempt: Attempt, sourcePill: HTMLElement): HTMLElement[] {
       stats.averageOfTwelve !== undefined
         ? h('span', {}, 'ao12 ', h('b', {}, formatTime(stats.averageOfTwelve)))
         : h('span', {}, 'Mean ', h('b', {}, formatTime(stats.mean))),
-      h('span', {}, `${stats.count} solves`),
+      h('span', {}, formatSolveCount(stats.count)),
     ),
   ];
 }
