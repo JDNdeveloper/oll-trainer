@@ -1167,8 +1167,4 @@ button:has(> .icon),
   .setup-moves {
     font-size: 1.1rem;
   }
-
-  .shortcut-hint {
-    display: none;
-  }
 }

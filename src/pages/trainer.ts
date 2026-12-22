@@ -11,6 +11,7 @@ import { algSource } from '../logic/sources.ts';
 import { caseStats } from '../logic/stats.ts';
 import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
+import { isTouchDevice, shortcutHint } from '../ui/device.ts';
 import { formatSolveCount, formatTime, h, icon, svgElement } from '../ui/dom.ts';
 import { algEditor, rotateButtons, setSourcePill, type AlgEditor } from '../ui/editor.ts';
 import { isVideoModalOpen, openVideoModal, replayVideo, videoEmbed } from '../ui/video.ts';
@@ -557,15 +558,15 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
     layout.answerButtons.replaceChildren(
       button('⤢ Larger video', () => openVideoModal(getCase(attempt.caseNumber), alg.text)),
       button([
-        h('span', { class: 'clip-label start' }, icon('play_arrow'), 'Start clip (C)'),
-        h('span', { class: 'clip-label replay' }, icon('replay'), 'Replay clip (C)'),
+        h('span', { class: 'clip-label start' }, icon('play_arrow'), `Start clip${shortcutHint('c')}`),
+        h('span', { class: 'clip-label replay' }, icon('replay'), `Replay clip${shortcutHint('c')}`),
       ], () => replayVideo(layout.video, getCase(attempt.caseNumber)), { class: 'clip-button' }),
-      ...(trainer.revealed && !solveEnded() ? [button('Hide (H)', actions.toggleReveal)] : []),
+      ...(trainer.revealed && !solveEnded() ? [button(`Hide${shortcutHint('h')}`, actions.toggleReveal)] : []),
     );
   } else {
     layout.hiddenAnswer.replaceChildren(
       h('p', {}, 'The alg and video appear after the solve.'),
-      button('Reveal now (H)', actions.toggleReveal),
+      button(`Reveal now${shortcutHint('h')}`, actions.toggleReveal),
     );
   }
 }
@@ -715,14 +716,10 @@ function setupView(setup: Setup): HTMLElement {
   );
 }
 
-// True on phones and tablets, where the timer is tapped. Elsewhere only Space controls it, so a
-// stray click cannot start or stop a solve.
-function isTouchDevice(): boolean {
-  return window.matchMedia('(pointer: coarse)').matches;
-}
-
 function timerView(): HTMLElement {
   const phase = trainer.phase;
+  // The timer is tapped on phones and tablets. Elsewhere only Space controls it, so a stray click
+  // cannot start or stop a solve.
   const tappable = isTouchDevice();
   const holdHint = tappable ? 'Hold here for 1 second, then release to start' : 'Hold Space for 1 second, then release to start';
   const startHint = tappable ? 'Tap here to start' : 'Press Space to start';
@@ -731,8 +728,8 @@ function timerView(): HTMLElement {
     holding: 'Keep holding…',
     armed: 'Release to start',
     running: tappable ? 'Tap to stop' : 'Press Space to stop. Escape ends the solve as failed.',
-    stopped: '✓ Success (Enter) saves the time. Retry (R) redoes the case.',
-    failed: 'Failed, so the time is not saved. Retry (R) redoes the case.',
+    stopped: `✓ Success${shortcutHint('Enter')} saves the time. Retry${shortcutHint('r')} redoes the case.`,
+    failed: `Failed, so the time is not saved. Retry${shortcutHint('r')} redoes the case.`,
   }[phase];
   const shown = phase === 'ready' || phase === 'holding' || phase === 'armed' ? 0 : trainer.elapsed;
   const area = h('div', { class: `timer phase-${phase} ${tappable ? 'tappable' : ''}`, role: tappable ? 'button' : 'group', 'aria-label': 'Timer' },
@@ -850,18 +847,18 @@ function mainView(attempt: Attempt): HTMLElement[] {
   // The diagram previews the orientation of the alg in the open editor.
   const pattern = (trainer.editor && trainer.editorPattern) ?? alg.pattern;
   const navigation = h('div', { class: 'trainer-buttons' },
-    button('◀ Prev', actions.goPrevious, { disabled: trainer.index <= 0 || trainer.phase === 'running', title: 'Previous attempt (Left arrow)' }),
+    button('◀ Prev', actions.goPrevious, { disabled: trainer.index <= 0 || trainer.phase === 'running', title: `Previous attempt${shortcutHint('Left arrow')}` }),
     button('Retry', actions.retry, {
       disabled: trainer.phase === 'running',
-      title: attempt.savedTime ? 'Retry this case and delete its saved time (R)' : 'Retry this case (R)',
+      title: `${attempt.savedTime ? 'Retry this case and delete its saved time' : 'Retry this case'}${shortcutHint('r')}`,
     }),
-    button('✓ Success', actions.markSuccess, { class: 'primary', disabled: trainer.phase !== 'stopped', title: 'Save the time and go on (Enter)' }),
+    button('✓ Success', actions.markSuccess, { class: 'primary', disabled: trainer.phase !== 'stopped', title: `Save the time and go on${shortcutHint('Enter')}` }),
     button('Next ▶', () => actions.goNext(), {
       disabled: trainer.phase === 'running' || nextWouldRepeat(),
-      title: nextWouldRepeat() ? 'This is the only case selected' : 'Next attempt (Right arrow)',
+      title: nextWouldRepeat() ? 'This is the only case selected' : `Next attempt${shortcutHint('Right arrow')}`,
     }),
   );
-  const status = h('div', { class: 'trainer-status', title: 'This case\'s status (S cycles it)' },
+  const status = h('div', { class: 'trainer-status', title: `This case's status${shortcutHint('s cycles it')}` },
     h('span', { class: 'control-label' }, 'Status'),
     segmented<Status>(STATUSES.map((value) => [value, STATUS_LABELS[value]]), store.caseData(attempt.caseNumber).status, actions.setStatus, trainer.phase === 'running'),
   );
@@ -874,6 +871,6 @@ function mainView(attempt: Attempt): HTMLElement[] {
     timerView(),
     navigation,
     status,
-    h('div', { class: 'shortcut-hint muted' }, 'Space: timer · Enter: success · Esc: fail · R: retry · H: reveal · S: status · ←/→: previous/next'),
+    ...(isTouchDevice() ? [] : [h('div', { class: 'shortcut-hint muted' }, 'Space: timer · Enter: success · Esc: fail · r: retry · h: reveal · s: status · ←/→: previous/next')]),
   ];
 }

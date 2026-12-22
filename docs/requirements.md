@@ -61,6 +61,8 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 
 ### Keyboard shortcuts
 
+Hints in the interface show letter keys in lowercase. They are hidden on phones and tablets, where there is usually no keyboard, but the shortcuts still work there.
+
 | Key         | Action                                   |
 | ----------- | ---------------------------------------- |
 | Space       | Start or stop the timer                  |
