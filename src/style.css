@@ -549,19 +549,25 @@ main {
   transform: scaleX(-1) rotate(-40deg);
 }
 
-/* The video button and the odds below it share a width, so the odds are centered under the button. */
+/* The video button and the odds below it share a width, so the odds sit under the button. */
 .video-button,
 .case-odds {
   width: 5rem;
   flex-shrink: 0;
   margin-left: auto;
-  text-align: center;
   white-space: nowrap;
 }
 
 .video-button {
   padding-inline: 0;
   font-size: 0.85rem;
+}
+
+/* The odds line up on their right edge from card to card. The padding keeps that edge just inside the
+   button's border. */
+.case-odds {
+  padding-right: 0.4rem;
+  text-align: right;
 }
 
 .stats-line {
