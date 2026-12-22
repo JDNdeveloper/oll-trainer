@@ -20,9 +20,12 @@ export interface OllCase {
   alternates: string[];
   // Badmephisto's algs for the same case. Some start with a rotation.
   badmephistoAlgs: string[];
-  // Relative frequency in real solves, out of 216.
+  // Relative frequency in real solves, out of PROBABILITY_TOTAL.
   probability: number;
 }
+
+// The cases' probabilities add up to 215. The remaining 1 is a last layer that is already oriented.
+export const PROBABILITY_TOTAL = 216;
 
 export const CASES: OllCase[] = caseList;
 

@@ -1,6 +1,6 @@
 // The alg page: every case with its status, alg, orientation, stats and video.
 
-import { CASES, GROUPS, casesInGroup, type OllCase } from '../data/cases.ts';
+import { CASES, GROUPS, PROBABILITY_TOTAL, casesInGroup, type OllCase } from '../data/cases.ts';
 import { store, STATUSES, type Status } from '../state/store.ts';
 import { currentAlg } from '../logic/current.ts';
 import { algSource } from '../logic/sources.ts';
@@ -215,12 +215,15 @@ function caseCard(ollCase: OllCase, render: () => void): HTMLElement {
     alg.text,
   );
 
+  const oneIn = PROBABILITY_TOTAL / ollCase.probability;
+  const oddsPercent = (100 / oneIn).toFixed(1);
   const statsLine = h('div', { class: 'stats-line' },
     h('span', {}, 'Best ', h('b', {}, formatTime(stats.best))),
     stats.averageOfTwelve !== undefined
       ? h('span', {}, 'ao12 ', h('b', {}, formatTime(stats.averageOfTwelve)))
       : h('span', { title: 'Mean of all solves. ao12 appears after 12 solves.' }, 'Mean ', h('b', {}, formatTime(stats.mean))),
     h('span', {}, `${stats.count} solves`),
+    h('span', { class: 'case-odds', title: `Comes up in ${oddsPercent}% of solves` }, `1 in ${oneIn}`),
   );
 
   return h(
