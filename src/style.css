@@ -731,6 +731,13 @@ main {
   font-size: 1.05em;
 }
 
+/* The play triangle fills less of its box than the other icons, so it is drawn larger to match. The
+   negative margin keeps the button the same size. */
+.clip-label.start .icon {
+  margin: -0.11em;
+  font-size: 1.6em;
+}
+
 /* Lines an icon up with the button's label. The icon font centers each icon in its character box,
    so centering the box centers the icon. */
 button:has(> .icon),
