@@ -44,6 +44,8 @@ const trainer = {
   // case. It only applies while the editor is open.
   editorPattern: undefined as Pattern | undefined,
   holdTimer: undefined as number | undefined,
+  // The phase that a hold began from. It only applies while holding or armed.
+  phaseBeforeHold: 'ready' as Phase,
   // True while the press that stopped the timer is still held, so its release does nothing.
   stopPressHeld: false,
   // The algs the attempts' setups were made from, as given by algsKey.
@@ -120,8 +122,22 @@ function holdRequired(): boolean {
   return isTouchDevice() || store.settings.holdToStart;
 }
 
+function isHolding(): boolean {
+  return trainer.phase === 'holding' || trainer.phase === 'armed';
+}
+
+// True from the end of a solve until the next one starts, including while a hold to start is in progress.
 function solveEnded(): boolean {
-  return trainer.phase === 'stopped' || trainer.phase === 'failed';
+  const phase = isHolding() ? trainer.phaseBeforeHold : trainer.phase;
+  return phase === 'stopped' || phase === 'failed';
+}
+
+// Goes back to how things were before the hold, so letting go early keeps a time that can still be saved.
+function cancelHold(): void {
+  window.clearTimeout(trainer.holdTimer);
+  if (isHolding()) {
+    trainer.phase = trainer.phaseBeforeHold;
+  }
 }
 
 function resetSolve(): void {
@@ -175,6 +191,10 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     }
   };
   const startTimer = () => {
+    if (solveEnded()) {
+      // Redoing a case hides its answer again. An answer revealed before the first solve stays.
+      resetSolve();
+    }
     trainer.phase = 'running';
     trainer.editor = undefined;
     trainer.startedAt = performance.now();
@@ -225,8 +245,9 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     trainer.stopPressHeld = false;
     if (trainer.phase === 'running') {
       stopTimer();
-    } else if (trainer.phase === 'ready') {
+    } else if (!isHolding()) {
       if (holdRequired()) {
+        trainer.phaseBeforeHold = trainer.phase;
         trainer.phase = 'holding';
         trainer.holdTimer = window.setTimeout(() => {
           if (trainer.phase === 'holding') {
@@ -238,11 +259,6 @@ export function renderTrainerPage(root: HTMLElement): () => void {
       } else {
         startTimer();
       }
-    } else if (solveEnded()) {
-      // This press only resets the timer, even when holding is required to start, so the next solve
-      // always begins with a press of its own.
-      resetSolve();
-      render();
     }
   };
   const pressEnd = () => {
@@ -253,8 +269,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     if (trainer.phase === 'armed') {
       startTimer();
     } else if (trainer.phase === 'holding') {
-      window.clearTimeout(trainer.holdTimer);
-      trainer.phase = 'ready';
+      cancelHold();
       updateHeldTimer(root);
     }
   };
@@ -270,27 +285,21 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     attempt.savedTime = { id: entry.id, milliseconds: entry.milliseconds };
     goNext(true);
   };
-  // Resets the timer and deletes the attempt's saved time, if it has one.
-  const clearTime = () => {
-    const attempt = currentAttempt();
-    if (attempt?.savedTime) {
-      const { id } = attempt.savedTime;
-      attempt.savedTime = undefined;
-      store.removeTime(attempt.caseNumber, id);
-    }
-    resetSolve();
-    render();
-  };
-  // Escape backs out of whatever is in progress: a running solve fails, and an open alg editor
-  // closes. Only with neither does it clear the time, so one press never does both.
+  // Escape backs out of whatever is in progress: a running solve fails, a hold is canceled, and an
+  // open alg editor closes. Only with none of these does it reset the timer, which never
+  // deletes a saved time.
   const escape = () => {
     if (trainer.phase === 'running') {
       failSolve();
+    } else if (isHolding()) {
+      cancelHold();
+      updateHeldTimer(root);
     } else if (trainer.editor) {
       trainer.editor = undefined;
       render();
     } else {
-      clearTime();
+      resetSolve();
+      render();
     }
   };
   const setStatus = (status: Status) => {
@@ -412,6 +421,18 @@ export function renderTrainerPage(root: HTMLElement): () => void {
   };
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  // Clicking the answer's video moves keyboard focus into YouTube's iframe, where Space would control
+  // the video and never reach the timer. The click itself still reaches the video.
+  const onWindowBlur = () => {
+    window.setTimeout(() => {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLIFrameElement && layout.video.contains(focused)) {
+        focused.blur();
+        window.focus();
+      }
+    }, 0);
+  };
+  window.addEventListener('blur', onWindowBlur);
 
   // Drops attempts that have no saved solve and whose case left the practice pool, from the
   // current attempt onward. Earlier attempts stay so going back still works. If the current
@@ -466,7 +487,9 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     cancelAnimationFrame(frame);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', onWindowBlur);
     trainer.editor = undefined;
+    cancelHold();
     if (!solveEnded()) {
       resetSolve();
     }
@@ -739,14 +762,14 @@ function timerClass(): string {
 function timerHint(): string {
   const tappable = isTouchDevice();
   const holdHint = tappable ? 'Hold here for 1 second, then release to start' : 'Hold Space for 1 second, then release to start';
-  const resetHint = tappable ? 'Tap to reset' : 'Press Space to reset';
+  const startHint = holdRequired() ? holdHint : 'Press Space to start';
   return {
-    ready: holdRequired() ? holdHint : 'Press Space to start',
+    ready: startHint,
     holding: 'Keep holding…',
     armed: 'Release to start',
     running: tappable ? 'Tap to stop' : 'Press Space to stop or Escape to fail',
-    stopped: tappable ? 'Tap to reset, or ✓ Success to save' : 'Press Space to reset, Enter for success',
-    failed: resetHint,
+    stopped: `${startHint}. ${tappable ? '✓ Success' : 'Enter'} saves the time.`,
+    failed: startHint,
   }[trainer.phase];
 }
 
@@ -754,21 +777,26 @@ function timerHint(): string {
 // under the finger, and the browser could then lose the release that starts the timer.
 function updateHeldTimer(root: HTMLElement): void {
   const area = root.querySelector('.timer');
+  const display = root.querySelector('.timer-display');
   const hint = root.querySelector('.timer-hint');
-  if (area && hint) {
+  if (area && display && hint) {
     area.className = timerClass();
+    display.textContent = formatTime(shownTime());
     hint.textContent = timerHint();
   }
 }
 
+// The last solve's time stays up until a hold is long enough to start the next solve.
+function shownTime(): number {
+  return trainer.phase === 'armed' ? 0 : trainer.elapsed;
+}
+
 function timerView(): HTMLElement {
-  const phase = trainer.phase;
   // The timer is tapped on phones and tablets. Elsewhere only Space controls it, so a stray click
   // cannot start or stop a solve.
   const tappable = isTouchDevice();
-  const shown = phase === 'ready' || phase === 'holding' || phase === 'armed' ? 0 : trainer.elapsed;
   const area = h('div', { class: timerClass(), role: tappable ? 'button' : 'group', 'aria-label': 'Timer' },
-    h('div', { class: 'timer-display' }, formatTime(shown)),
+    h('div', { class: 'timer-display' }, formatTime(shownTime())),
     h('div', { class: 'timer-hint' }, timerHint()),
   );
   if (!tappable) {
