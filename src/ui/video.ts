@@ -10,7 +10,34 @@ export function videoUrl(ollCase: OllCase): string {
   return `https://www.youtube.com/watch?v=${VIDEO_ID}&t=${ollCase.videoStart}s`;
 }
 
+// The case shown by each embed, so the embed can be rebuilt when the connection comes back.
+const embedCases = new WeakMap<Element, OllCase>();
+
+// The case's video, or a message in its place while offline.
 export function videoEmbed(ollCase: OllCase, autoplay = false): HTMLElement {
+  const embed = h('div', { class: 'video' }, videoContent(ollCase, autoplay));
+  embedCases.set(embed, ollCase);
+  return embed;
+}
+
+function videoContent(ollCase: OllCase, autoplay = false): HTMLElement {
+  return navigator.onLine ? videoIframe(ollCase, autoplay) : h('div', { class: 'video-unavailable' }, 'Video unavailable offline');
+}
+
+// Swaps the embeds on the page between the video and the offline message.
+function updateEmbeds(): void {
+  for (const embed of document.querySelectorAll('.video')) {
+    const ollCase = embedCases.get(embed);
+    if (ollCase) {
+      embed.replaceChildren(videoContent(ollCase));
+    }
+  }
+}
+
+window.addEventListener('online', updateEmbeds);
+window.addEventListener('offline', updateEmbeds);
+
+function videoIframe(ollCase: OllCase, autoplay: boolean): HTMLIFrameElement {
   const parameters = new URLSearchParams({
     start: String(ollCase.videoStart),
     end: String(ollCase.videoEnd),
@@ -32,7 +59,7 @@ export function videoEmbed(ollCase: OllCase, autoplay = false): HTMLElement {
     loading: 'lazy',
   }) as HTMLIFrameElement;
   iframe.addEventListener('load', () => connectPlayer(iframe));
-  return h('div', { class: 'video' }, iframe);
+  return iframe;
 }
 
 // The embeds whose player has answered this page, which means that it accepts commands.

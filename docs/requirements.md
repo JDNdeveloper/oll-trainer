@@ -84,6 +84,8 @@ Hints in the interface show letter keys in lowercase. They are hidden on phones 
 
 -   The site must work well on phones (touch timer, responsive layout, video embeds sized for small screens).
 -   The site can be installed on a phone's home screen and opens there without any browser UI (`public/manifest.webmanifest`).
+-   The site works offline after the first online visit, except for the videos. While offline, "Video unavailable offline" shows in place of each video, and the video comes back when the connection does.
+-   A new version downloads in the background and is used the next time the site loads. It never reloads an open page.
 -   Stack: Vite with TypeScript, deployed as static assets to a Cloudflare Workers project named `oll-trainer`.
 
 ## Meta

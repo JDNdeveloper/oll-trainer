@@ -57,3 +57,9 @@ Videos open in a large overlay, since the small embeds are mostly covered by You
 The Train page keeps its layout elements between renders and replaces the video's iframe only when the case changes. Rebuilding the iframe on every timer press would reload the video and make it flash.
 
 Replaying a clip seeks the loaded player with YouTube's postMessage API instead of loading a new iframe. If the player has not answered yet, a replay falls back to loading a new iframe.
+
+While the browser reports that it is offline, each embed holds a message instead of the iframe. The `online` and `offline` events swap the two in place, without a page render, so a running solve or an open alg editor is not disturbed. A device connected to a network with no internet access still counts as online, so the embed shows the browser's own error there.
+
+## Offline use
+
+`vite-plugin-pwa` generates a service worker at build time (configured in `vite.config.ts`). It saves every built file on the first visit and serves the site from that copy. After a deploy, the first load still shows the old version while the new one downloads, and the next load shows the new one. The service worker takes over without a reload. This is safe because the site is a single script with nothing loaded later, so an open page never needs files from its old version. The dev server has no service worker. Use `npm run build` and `npm run preview` to test offline use.

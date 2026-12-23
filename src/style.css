@@ -638,6 +638,14 @@ main {
   border: 0;
 }
 
+.video-unavailable {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
 .video-modal {
   position: fixed;
   inset: 0;
