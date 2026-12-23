@@ -49,6 +49,8 @@ const trainer = {
   holdTimer: undefined as number | undefined,
   // Set while a solve's saved time is shown briefly before the trainer goes to the next case by itself.
   advanceTimer: undefined as number | undefined,
+  // Takes back the time that was just saved. It only applies while an advance is pending.
+  undoSave: undefined as (() => void) | undefined,
   // The phase that a hold began from. It only applies while holding or armed.
   phaseBeforeHold: 'ready' as Phase,
   // True while the press that stopped the timer is still held, so its release does nothing.
@@ -116,8 +118,12 @@ function currentAttempt(): Attempt | undefined {
 }
 
 // True when Next has nothing new to show: the current attempt is the last one, and the only case
-// in the pool is the current case, so a new attempt would look the same.
+// in the pool is the current case, so a new attempt would look the same. While an advance is pending,
+// Next skips the wait instead, which repeats the case as the advance itself would.
 function nextWouldRepeat(): boolean {
+  if (trainer.advanceTimer !== undefined) {
+    return false;
+  }
   const pool = selectedCases();
   return trainer.index === trainer.history.length - 1 && pool.length === 1 && pool[0] === currentAttempt()?.caseNumber;
 }
@@ -148,6 +154,7 @@ function cancelHold(): void {
 function cancelAdvance(): void {
   window.clearTimeout(trainer.advanceTimer);
   trainer.advanceTimer = undefined;
+  trainer.undoSave = undefined;
 }
 
 function resetSolve(): void {
@@ -234,19 +241,36 @@ export function renderTrainerPage(root: HTMLElement): () => void {
         trainer.advanceTimer = undefined;
         goNext(true);
       }, ADVANCE_DELAY_MILLISECONDS);
+      const attempt = currentAttempt();
+      if (attempt) {
+        // Saving can replace an earlier time for this attempt, so undoing brings that one back.
+        const savedTime = attempt.savedTime;
+        const times = store.times(attempt.caseNumber);
+        trainer.undoSave = () => {
+          attempt.savedTime = savedTime;
+          store.setTimes(attempt.caseNumber, times);
+        };
+      }
       saveTime();
     }
     render();
   };
-  // Ends the running solve as a failure. It never moves on by itself, even when stopping the timer
-  // does, so the answer can be studied before the case is redone.
+  // Ends the running solve as a failure, or turns a solve that was just stopped into one, taking back
+  // its saved time, while the trainer waits to go to the next case. A failure never moves on by
+  // itself, even when stopping the timer does, so the answer can be studied before the case is redone.
   const failSolve = () => {
-    if (trainer.phase !== 'running') {
+    if (trainer.phase === 'running') {
+      trainer.elapsed = performance.now() - trainer.startedAt;
+      trainer.phase = 'failed';
+      cancelAnimationFrame(frame);
+    } else if (trainer.advanceTimer !== undefined) {
+      const undoSave = trainer.undoSave;
+      cancelAdvance();
+      trainer.phase = 'failed';
+      undoSave?.();
+    } else {
       return;
     }
-    trainer.elapsed = performance.now() - trainer.startedAt;
-    trainer.phase = 'failed';
-    cancelAnimationFrame(frame);
     render();
   };
   const pressStart = () => {
@@ -392,7 +416,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     render();
   };
 
-  actions = { goNext, goPrevious, goTo, pressStart, pressEnd, markSuccess, toggleReveal, setStatus, setCustomAlg, editAlg, render };
+  actions = { goNext, goPrevious, goTo, pressStart, pressEnd, failSolve, markSuccess, toggleReveal, setStatus, setCustomAlg, editAlg, render };
 
   const isTyping = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement | null;
@@ -533,6 +557,7 @@ let actions: {
   goTo: (index: number) => void;
   pressStart: () => void;
   pressEnd: () => void;
+  failSolve: () => void;
   markSuccess: () => void;
   toggleReveal: () => void;
   setStatus: (status: Status) => void;
@@ -802,7 +827,7 @@ function timerHint(): string {
     ready: startHint,
     holding: 'Keep holding…',
     armed: 'Release to start',
-    running: tappable ? 'Tap to stop' : 'Press Space to stop or Escape to fail',
+    running: tappable ? 'Tap to stop, or ✕ Fail below' : 'Press Space to stop or Escape to fail',
     stopped: `${startHint}. ${tappable ? '✓ Success' : 'Enter'} saves the time.`,
     failed: startHint,
   }[trainer.phase];
@@ -944,9 +969,15 @@ function mainView(attempt: Attempt): HTMLElement[] {
   const alg = currentAlg(attempt.caseNumber);
   // The diagram previews the orientation of the alg in the open editor.
   const pattern = (trainer.editor && trainer.editorPattern) ?? alg.pattern;
+  // Fail takes Success's place while a solve can be failed. The columns have a fixed share of the
+  // width, so swapping the labels moves nothing.
+  const running = trainer.phase === 'running';
+  const outcome = running || trainer.advanceTimer !== undefined
+    ? button('✕ Fail', actions.failSolve, { class: 'danger', title: running ? `End the solve as a failure${shortcutHint('Escape')}` : 'Remove the saved time and stay on this case' })
+    : button('✓ Success', actions.markSuccess, { class: 'primary', disabled: trainer.phase !== 'stopped', title: `Save the time and go on${shortcutHint('Enter')}` });
   const navigation = h('div', { class: 'trainer-buttons' },
     button('◀ Prev', actions.goPrevious, { disabled: trainer.index <= 0 || trainer.phase === 'running', title: `Previous attempt${shortcutHint('Left arrow')}` }),
-    button('✓ Success', actions.markSuccess, { class: 'primary', disabled: trainer.phase !== 'stopped', title: `Save the time and go on${shortcutHint('Enter')}` }),
+    outcome,
     button('Next ▶', () => actions.goNext(), {
       disabled: trainer.phase === 'running' || nextWouldRepeat(),
       title: nextWouldRepeat() ? 'This is the only case selected' : `Next attempt${shortcutHint('Right arrow')}`,

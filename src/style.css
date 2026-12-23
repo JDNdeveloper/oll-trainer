@@ -1037,7 +1037,7 @@ button:has(> .icon),
 
 .trainer-buttons {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.4rem;
   width: 100%;
 }

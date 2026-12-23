@@ -180,6 +180,11 @@ class Store {
     this.save();
   }
 
+  setTimes(number: number, times: TimeEntry[]): void {
+    this.data.times[number] = times;
+    this.save();
+  }
+
   exportData(parts: DataPart[]): string {
     const payload: Record<string, unknown> = { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: new Date().toISOString() };
     for (const part of parts) {
