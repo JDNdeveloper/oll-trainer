@@ -20,6 +20,7 @@ A static site for learning and drilling the 57 OLL cases. It is inspired by http
     -   After entry, the alg is simulated to check that it solves the case (ignoring top-layer rotation). An alg that fails is still saved but shown in red.
     -   The alg box wraps onto more lines so the whole alg is always visible.
     -   The editor lists the video's alg, JPerm's alternates and Badmephisto's algs to pick from, each with a small diagram showing how the cube is held for it. Each is labeled with one source in a colored pill: "JPerm video", "JPerm site" or "Badmephisto". An alg from more than one source gets the first of these that has it.
+    -   Each case's card shows its alg's source pill beside the status. The pill is hidden when the card is too narrow to fit it on the same row.
     -   While the editor is open, the case's diagram turns to match the alg picked or typed, and canceling turns it back.
     -   A leading `y` rotation is dropped from picked and saved algs, and the diagram turns to match, so the alg starts with its first turn.
 -   **Custom orientation:** Each case's diagram can be turned so it matches how you hold the cube before the alg. Turning it adds a U turn to the start of the alg, so the alg always matches the diagram. The default orientation matches the video's alg. Every diagram, alg, and setup sequence on the site uses the custom orientation.

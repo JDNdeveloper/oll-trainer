@@ -414,11 +414,16 @@ main {
   gap: 0.35rem;
 }
 
+/* The title is exactly one row tall. On cards too narrow for the case number, status and source pill
+   together, the pill wraps onto a second row, which is cut off, so the pill is hidden. */
 .case-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start;
   gap: 0.3rem 0.5rem;
+  height: 1.5rem;
+  overflow: hidden;
 }
 
 .case-title > * {
