@@ -1210,3 +1210,23 @@ button:has(> .icon),
     font-size: 1.1rem;
   }
 }
+
+/* Phones in either orientation. A phone on its side is wider than the limit above but not tall. */
+
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  /* Hidden from view only, so the label still names its button for screen readers. */
+  .phone-hidden-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .larger-video-button,
+  .clip-button,
+  .video-modal-replay {
+    min-width: 2.75rem;
+  }
+}

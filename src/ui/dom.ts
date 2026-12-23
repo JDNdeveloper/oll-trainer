@@ -43,6 +43,11 @@ export function icon(name: 'play_arrow' | 'replay', mirrored = false): HTMLEleme
   return h('span', { class: `icon ${mirrored ? 'mirrored' : ''}`, 'aria-hidden': 'true' }, name);
 }
 
+// A button's label that phones hide, leaving only the icon beside it. Screen readers still read it.
+export function phoneHiddenLabel(text: string): HTMLElement {
+  return h('span', { class: 'phone-hidden-label' }, text);
+}
+
 export function svgElement(tag: string, attributes: Record<string, string | number>): SVGElement {
   const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [name, value] of Object.entries(attributes)) {

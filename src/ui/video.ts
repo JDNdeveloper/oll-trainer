@@ -2,7 +2,7 @@
 
 import { VIDEO_ID, type OllCase } from '../data/cases.ts';
 import { shortcutHint } from './device.ts';
-import { h, icon } from './dom.ts';
+import { h, icon, phoneHiddenLabel } from './dom.ts';
 
 const EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
 
@@ -182,7 +182,7 @@ export function openVideoModal(ollCase: OllCase, caption?: string): void {
   };
   const closeButton = h('button', { class: 'video-modal-close', 'aria-label': `Close video${shortcutHint('Escape')}`, title: `Close${shortcutHint('Escape')}`, onclick: () => close() }, '✕');
   const replayClip = () => replayVideo(modal, ollCase);
-  const replayButton = h('button', { class: 'video-modal-replay', onclick: replayClip }, icon('replay'), `Replay clip${shortcutHint('c')}`);
+  const replayButton = h('button', { class: 'video-modal-replay', onclick: replayClip }, icon('replay'), phoneHiddenLabel(`Replay clip${shortcutHint('c')}`));
   const modal = h(
     'div',
     {

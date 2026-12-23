@@ -12,7 +12,7 @@ import { caseStats } from '../logic/stats.ts';
 import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
 import { isTouchDevice, shortcutHint } from '../ui/device.ts';
-import { formatSolveCount, formatTime, h, icon, svgElement } from '../ui/dom.ts';
+import { formatSolveCount, formatTime, h, icon, phoneHiddenLabel, svgElement } from '../ui/dom.ts';
 import { algEditor, rotateButtons, setSourcePill, type AlgEditor } from '../ui/editor.ts';
 import { isVideoModalOpen, openVideoModal, replayVideo, videoEmbed } from '../ui/video.ts';
 
@@ -652,10 +652,10 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
       layout.answerInfo.replaceChildren(...answerInfo(attempt, layout.sourcePill));
     }
     layout.answerButtons.replaceChildren(
-      button('⤢ Larger video', () => openVideoModal(getCase(attempt.caseNumber), alg.text)),
+      button([h('span', { 'aria-hidden': 'true' }, '⤢'), phoneHiddenLabel(' Larger video')], () => openVideoModal(getCase(attempt.caseNumber), alg.text), { class: 'larger-video-button' }),
       button([
-        h('span', { class: 'clip-label start' }, icon('play_arrow'), `Start clip${shortcutHint('c')}`),
-        h('span', { class: 'clip-label replay' }, icon('replay'), `Replay clip${shortcutHint('c')}`),
+        h('span', { class: 'clip-label start' }, icon('play_arrow'), phoneHiddenLabel(`Start clip${shortcutHint('c')}`)),
+        h('span', { class: 'clip-label replay' }, icon('replay'), phoneHiddenLabel(`Replay clip${shortcutHint('c')}`)),
       ], () => replayVideo(layout.video, getCase(attempt.caseNumber)), { class: 'clip-button' }),
       ...(trainer.revealed && !solveEnded() ? [button(`Hide${shortcutHint('h')}`, actions.toggleReveal)] : []),
     );
