@@ -64,7 +64,7 @@ const EXPORT_VERSION = 1;
 export function defaultSettings(): Settings {
   return {
     holdToStart: false,
-    advanceOnStop: false,
+    advanceOnStop: true,
     weighting: 'rotation',
     setupMode: 'shortest',
     selection: { mode: 'status', statuses: ['learning'], cases: [] },
