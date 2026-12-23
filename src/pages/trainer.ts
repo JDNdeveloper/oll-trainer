@@ -26,7 +26,7 @@ interface Attempt {
 // A solve ends as 'stopped', where its time can be saved, or as 'failed', where it cannot.
 type Phase = 'ready' | 'holding' | 'armed' | 'running' | 'stopped' | 'failed';
 
-const HOLD_MILLISECONDS = 1000;
+const HOLD_MILLISECONDS = 600;
 
 // How long a solve's time stays up before the trainer goes to the next case by itself.
 const ADVANCE_DELAY_MILLISECONDS = 1000;
@@ -821,7 +821,7 @@ function timerHint(): string {
     return 'Time saved';
   }
   const tappable = isTouchDevice();
-  const holdHint = tappable ? 'Hold here for 1 second, then release to start' : 'Hold Space for 1 second, then release to start';
+  const holdHint = tappable ? 'Hold and release to start' : 'Hold Space for 0.6 seconds, then release to start';
   const startHint = holdRequired() ? holdHint : 'Press Space to start';
   return {
     ready: startHint,

@@ -149,7 +149,7 @@ function settingsPage(render: () => void): HTMLElement {
     // Phones and tablets always need a hold to start, so there is nothing to choose there.
     isTouchDevice() ? null : h('section', { class: 'settings-section' },
       h('h2', {}, 'Timer'),
-      h('label', { class: 'checkbox-row' }, holdBox, 'Hold for at least 1 second, then release to start'),
+      h('label', { class: 'checkbox-row' }, holdBox, 'Hold for at least 0.6 seconds, then release to start'),
     ),
     h('section', { class: 'settings-section' },
       h('h2', {}, 'Trainer'),
