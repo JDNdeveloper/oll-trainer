@@ -39,7 +39,7 @@ function appendChildren(element: Element, children: (Child | Child[])[]): void {
 // An icon from the site's Material Symbols font, which draws an icon for its name as a ligature. The
 // font ships with the site, so the icon looks the same on every device, and it is drawn and smoothed
 // like text. Only the icons in public/fonts/ exist. A mirrored icon points the other way.
-export function icon(name: 'play_arrow' | 'replay', mirrored = false): HTMLElement {
+export function icon(name: 'open_in_full' | 'play_arrow' | 'replay', mirrored = false): HTMLElement {
   return h('span', { class: `icon ${mirrored ? 'mirrored' : ''}`, 'aria-hidden': 'true' }, name);
 }
 

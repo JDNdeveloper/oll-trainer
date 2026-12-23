@@ -698,8 +698,8 @@ main {
   padding: 0.3rem 0.7rem;
 }
 
-/* Material Symbols Rounded (Apache License 2.0), cut down by Google Fonts to the play_arrow and
-   replay icons. It is a variable font, so any weight from 200 to 500 works. */
+/* Material Symbols Rounded (Apache License 2.0), cut down by Google Fonts to the open_in_full,
+   play_arrow and replay icons. It is a variable font, so any weight from 200 to 500 works. */
 @font-face {
   font-family: 'Material Symbols Rounded';
   font-style: normal;
@@ -724,6 +724,11 @@ main {
 
 .icon.mirrored {
   transform: scaleX(-1);
+}
+
+/* This icon fills more of its box than the play and replay icons, so it is drawn smaller to match. */
+.larger-video-button .icon {
+  font-size: 1.05em;
 }
 
 /* Lines an icon up with the button's label. The icon font centers each icon in its character box,

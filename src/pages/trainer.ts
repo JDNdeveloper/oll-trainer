@@ -652,7 +652,7 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
       layout.answerInfo.replaceChildren(...answerInfo(attempt, layout.sourcePill));
     }
     layout.answerButtons.replaceChildren(
-      button([h('span', { 'aria-hidden': 'true' }, '⤢'), phoneHiddenLabel(' Larger video')], () => openVideoModal(getCase(attempt.caseNumber), alg.text), { class: 'larger-video-button' }),
+      button([icon('open_in_full'), phoneHiddenLabel('Larger video')], () => openVideoModal(getCase(attempt.caseNumber), alg.text), { class: 'larger-video-button' }),
       button([
         h('span', { class: 'clip-label start' }, icon('play_arrow'), phoneHiddenLabel(`Start clip${shortcutHint('c')}`)),
         h('span', { class: 'clip-label replay' }, icon('replay'), phoneHiddenLabel(`Replay clip${shortcutHint('c')}`)),
