@@ -426,10 +426,11 @@ main {
   white-space: nowrap;
 }
 
-/* The cards in the grid share a width, so either every card shows its source pill or none does. The
-   cutoff is just above the width of the widest title: "OLL 57", "Unlearned" and "Badmephisto". */
+/* The status chip is hidden when the title does not fit on one row, since the card's border color also
+   shows the status. The cards in the grid share a width, so either every card shows its chip or none
+   does. The cutoff is just above the width of the widest title: "OLL 57", "Unlearned" and "Badmephisto". */
 @container case-info (width < 15.75rem) {
-  .case-title .source-pill {
+  .case-title .status-chip {
     display: none;
   }
 }
