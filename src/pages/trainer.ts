@@ -28,6 +28,9 @@ type Phase = 'ready' | 'holding' | 'armed' | 'running' | 'stopped' | 'failed';
 
 const HOLD_MILLISECONDS = 1000;
 
+// How long a solve's time stays up before the trainer goes to the next case by itself.
+const ADVANCE_DELAY_MILLISECONDS = 1000;
+
 const STATUS_LABELS: Record<Status, string> = { unlearned: 'Unlearned', learning: 'Learning', finished: 'Finished' };
 
 // Kept at module level so the history survives switching pages.
@@ -44,6 +47,8 @@ const trainer = {
   // case. It only applies while the editor is open.
   editorPattern: undefined as Pattern | undefined,
   holdTimer: undefined as number | undefined,
+  // Set while a solve's saved time is shown briefly before the trainer goes to the next case by itself.
+  advanceTimer: undefined as number | undefined,
   // The phase that a hold began from. It only applies while holding or armed.
   phaseBeforeHold: 'ready' as Phase,
   // True while the press that stopped the timer is still held, so its release does nothing.
@@ -140,8 +145,14 @@ function cancelHold(): void {
   }
 }
 
+function cancelAdvance(): void {
+  window.clearTimeout(trainer.advanceTimer);
+  trainer.advanceTimer = undefined;
+}
+
 function resetSolve(): void {
   window.clearTimeout(trainer.holdTimer);
+  cancelAdvance();
   trainer.phase = 'ready';
   trainer.elapsed = 0;
   trainer.revealed = false;
@@ -218,11 +229,12 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     trainer.stopPressHeld = true;
     cancelAnimationFrame(frame);
     if (store.settings.advanceOnStop) {
-      markSuccess();
-      // The next attempt starts in a reset state, but the press that stopped the timer is still
-      // held, so its release must not act on the new attempt.
-      trainer.stopPressHeld = true;
-      return;
+      // Saving the time renders the page, so the pending advance must already be set by then.
+      trainer.advanceTimer = window.setTimeout(() => {
+        trainer.advanceTimer = undefined;
+        goNext(true);
+      }, ADVANCE_DELAY_MILLISECONDS);
+      saveTime();
     }
     render();
   };
@@ -243,6 +255,10 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     }
     // A new press means the one that stopped the timer is over, even if its release was missed.
     trainer.stopPressHeld = false;
+    // The next case is about to appear, so a press here must not redo the case that was just solved.
+    if (trainer.advanceTimer !== undefined) {
+      return;
+    }
     if (trainer.phase === 'running') {
       stopTimer();
     } else if (!isHolding()) {
@@ -273,9 +289,9 @@ export function renderTrainerPage(root: HTMLElement): () => void {
       updateHeldTimer(root);
     }
   };
-  const markSuccess = () => {
+  const saveTime = () => {
     const attempt = currentAttempt();
-    if (!attempt || trainer.phase !== 'stopped') {
+    if (!attempt) {
       return;
     }
     if (attempt.savedTime) {
@@ -283,6 +299,15 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     }
     const entry = store.addTime(attempt.caseNumber, Math.round(trainer.elapsed));
     attempt.savedTime = { id: entry.id, milliseconds: entry.milliseconds };
+  };
+  const markSuccess = () => {
+    if (!currentAttempt() || trainer.phase !== 'stopped') {
+      return;
+    }
+    // The time is already saved while an advance is pending, so this only skips the wait.
+    if (trainer.advanceTimer === undefined) {
+      saveTime();
+    }
     goNext(true);
   };
   // Escape backs out of whatever is in progress: a running solve fails, a hold is canceled, and an
@@ -345,6 +370,8 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     if (!attempt || trainer.phase === 'running') {
       return;
     }
+    // Going to the next case would close the editor.
+    cancelAdvance();
     const ollCase = getCase(attempt.caseNumber);
     trainer.editorPattern = undefined;
     trainer.editor = algEditor(ollCase, {
@@ -490,6 +517,10 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     window.removeEventListener('blur', onWindowBlur);
     trainer.editor = undefined;
     cancelHold();
+    if (trainer.advanceTimer !== undefined) {
+      cancelAdvance();
+      goNext(true);
+    }
     if (!solveEnded()) {
       resetSolve();
     }
@@ -578,7 +609,8 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
   }
   layout.main.replaceChildren(...mainView(attempt));
 
-  const showAnswer = trainer.revealed || solveEnded();
+  // The answer stays hidden during a pending advance, since its video would load only to be removed.
+  const showAnswer = trainer.revealed || (solveEnded() && trainer.advanceTimer === undefined);
   layout.hiddenAnswer.hidden = showAnswer;
   layout.answer.hidden = !showAnswer;
   const videoKey = showAnswer ? String(attempt.caseNumber) : '';
@@ -760,6 +792,9 @@ function timerClass(): string {
 }
 
 function timerHint(): string {
+  if (trainer.advanceTimer !== undefined) {
+    return 'Time saved';
+  }
   const tappable = isTouchDevice();
   const holdHint = tappable ? 'Hold here for 1 second, then release to start' : 'Hold Space for 1 second, then release to start';
   const startHint = holdRequired() ? holdHint : 'Press Space to start';
