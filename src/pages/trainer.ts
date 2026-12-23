@@ -115,6 +115,11 @@ function nextWouldRepeat(): boolean {
   return trainer.index === trainer.history.length - 1 && pool.length === 1 && pool[0] === currentAttempt()?.caseNumber;
 }
 
+// Phones and tablets always need a hold, since a single tap there is easy to make by accident.
+function holdRequired(): boolean {
+  return isTouchDevice() || store.settings.holdToStart;
+}
+
 function solveEnded(): boolean {
   return trainer.phase === 'stopped' || trainer.phase === 'failed';
 }
@@ -202,7 +207,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     render();
   };
   // Ends the running solve as a failure. It never moves on by itself, even when stopping the timer
-  // does, so the answer can be studied before a retry.
+  // does, so the answer can be studied before the case is redone.
   const failSolve = () => {
     if (trainer.phase !== 'running') {
       return;
@@ -216,21 +221,28 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     if (!currentAttempt()) {
       return;
     }
+    // A new press means the one that stopped the timer is over, even if its release was missed.
+    trainer.stopPressHeld = false;
     if (trainer.phase === 'running') {
       stopTimer();
     } else if (trainer.phase === 'ready') {
-      if (store.settings.holdToStart) {
+      if (holdRequired()) {
         trainer.phase = 'holding';
         trainer.holdTimer = window.setTimeout(() => {
           if (trainer.phase === 'holding') {
             trainer.phase = 'armed';
-            render();
+            updateHeldTimer(root);
           }
         }, HOLD_MILLISECONDS);
-        render();
+        updateHeldTimer(root);
       } else {
         startTimer();
       }
+    } else if (solveEnded()) {
+      // This press only resets the timer, even when holding is required to start, so the next solve
+      // always begins with a press of its own.
+      resetSolve();
+      render();
     }
   };
   const pressEnd = () => {
@@ -243,7 +255,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     } else if (trainer.phase === 'holding') {
       window.clearTimeout(trainer.holdTimer);
       trainer.phase = 'ready';
-      render();
+      updateHeldTimer(root);
     }
   };
   const markSuccess = () => {
@@ -258,12 +270,8 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     attempt.savedTime = { id: entry.id, milliseconds: entry.milliseconds };
     goNext(true);
   };
-  // Retrying an attempt that already has a saved solve deletes that solve, so the attempt can be
-  // done again from scratch.
-  const retry = () => {
-    if (trainer.phase === 'running') {
-      return;
-    }
+  // Resets the timer and deletes the attempt's saved time, if it has one.
+  const clearTime = () => {
     const attempt = currentAttempt();
     if (attempt?.savedTime) {
       const { id } = attempt.savedTime;
@@ -272,6 +280,18 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     }
     resetSolve();
     render();
+  };
+  // Escape backs out of whatever is in progress: a running solve fails, and an open alg editor
+  // closes. Only with neither does it clear the time, so one press never does both.
+  const escape = () => {
+    if (trainer.phase === 'running') {
+      failSolve();
+    } else if (trainer.editor) {
+      trainer.editor = undefined;
+      render();
+    } else {
+      clearTime();
+    }
   };
   const setStatus = (status: Status) => {
     const attempt = currentAttempt();
@@ -336,7 +356,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     render();
   };
 
-  actions = { goNext, goPrevious, goTo, pressStart, pressEnd, markSuccess, retry, toggleReveal, setStatus, setCustomAlg, editAlg, render };
+  actions = { goNext, goPrevious, goTo, pressStart, pressEnd, markSuccess, toggleReveal, setStatus, setCustomAlg, editAlg, render };
 
   const isTyping = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement | null;
@@ -358,9 +378,7 @@ export function renderTrainerPage(root: HTMLElement): () => void {
     const handlers: Record<string, () => void> = {
       ' ': pressStart,
       Enter: markSuccess,
-      Escape: failSolve,
-      r: retry,
-      R: retry,
+      Escape: escape,
       h: toggleReveal,
       H: toggleReveal,
       s: cycleStatus,
@@ -462,7 +480,6 @@ let actions: {
   pressStart: () => void;
   pressEnd: () => void;
   markSuccess: () => void;
-  retry: () => void;
   toggleReveal: () => void;
   setStatus: (status: Status) => void;
   setCustomAlg: (customAlg: string | undefined) => void;
@@ -715,25 +732,44 @@ function setupView(setup: Setup): HTMLElement {
   );
 }
 
+function timerClass(): string {
+  return `timer phase-${trainer.phase} ${isTouchDevice() ? 'tappable' : ''}`;
+}
+
+function timerHint(): string {
+  const tappable = isTouchDevice();
+  const holdHint = tappable ? 'Hold here for 1 second, then release to start' : 'Hold Space for 1 second, then release to start';
+  const resetHint = tappable ? 'Tap to reset' : 'Press Space to reset';
+  return {
+    ready: holdRequired() ? holdHint : 'Press Space to start',
+    holding: 'Keep holding…',
+    armed: 'Release to start',
+    running: tappable ? 'Tap to stop' : 'Press Space to stop or Escape to fail',
+    stopped: tappable ? 'Tap to reset, or ✓ Success to save' : 'Press Space to reset, Enter for success',
+    failed: resetHint,
+  }[trainer.phase];
+}
+
+// Shows a hold's progress by changing the existing timer. A full render would replace the element
+// under the finger, and the browser could then lose the release that starts the timer.
+function updateHeldTimer(root: HTMLElement): void {
+  const area = root.querySelector('.timer');
+  const hint = root.querySelector('.timer-hint');
+  if (area && hint) {
+    area.className = timerClass();
+    hint.textContent = timerHint();
+  }
+}
+
 function timerView(): HTMLElement {
   const phase = trainer.phase;
   // The timer is tapped on phones and tablets. Elsewhere only Space controls it, so a stray click
   // cannot start or stop a solve.
   const tappable = isTouchDevice();
-  const holdHint = tappable ? 'Hold here for 1 second, then release to start' : 'Hold Space for 1 second, then release to start';
-  const startHint = tappable ? 'Tap here to start' : 'Press Space to start';
-  const hint = {
-    ready: store.settings.holdToStart ? holdHint : startHint,
-    holding: 'Keep holding…',
-    armed: 'Release to start',
-    running: tappable ? 'Tap to stop' : 'Press Space to stop. Escape ends the solve as failed.',
-    stopped: `✓ Success${shortcutHint('Enter')} saves the time. Retry${shortcutHint('r')} redoes the case.`,
-    failed: `Failed, so the time is not saved. Retry${shortcutHint('r')} redoes the case.`,
-  }[phase];
   const shown = phase === 'ready' || phase === 'holding' || phase === 'armed' ? 0 : trainer.elapsed;
-  const area = h('div', { class: `timer phase-${phase} ${tappable ? 'tappable' : ''}`, role: tappable ? 'button' : 'group', 'aria-label': 'Timer' },
+  const area = h('div', { class: timerClass(), role: tappable ? 'button' : 'group', 'aria-label': 'Timer' },
     h('div', { class: 'timer-display' }, formatTime(shown)),
-    h('div', { class: 'timer-hint' }, hint),
+    h('div', { class: 'timer-hint' }, timerHint()),
   );
   if (!tappable) {
     return area;
@@ -847,10 +883,6 @@ function mainView(attempt: Attempt): HTMLElement[] {
   const pattern = (trainer.editor && trainer.editorPattern) ?? alg.pattern;
   const navigation = h('div', { class: 'trainer-buttons' },
     button('◀ Prev', actions.goPrevious, { disabled: trainer.index <= 0 || trainer.phase === 'running', title: `Previous attempt${shortcutHint('Left arrow')}` }),
-    button('Retry', actions.retry, {
-      disabled: trainer.phase === 'running',
-      title: `${attempt.savedTime ? 'Retry this case and delete its saved time' : 'Retry this case'}${shortcutHint('r')}`,
-    }),
     button('✓ Success', actions.markSuccess, { class: 'primary', disabled: trainer.phase !== 'stopped', title: `Save the time and go on${shortcutHint('Enter')}` }),
     button('Next ▶', () => actions.goNext(), {
       disabled: trainer.phase === 'running' || nextWouldRepeat(),
@@ -870,6 +902,6 @@ function mainView(attempt: Attempt): HTMLElement[] {
     timerView(),
     navigation,
     status,
-    ...(isTouchDevice() ? [] : [h('div', { class: 'shortcut-hint muted' }, 'Space: timer · Enter: success · Esc: fail · r: retry · h: reveal · s: status · ←/→: previous/next')]),
+    ...(isTouchDevice() ? [] : [h('div', { class: 'shortcut-hint muted' }, 'Space: timer · Enter: success · Esc: fail · h: reveal · s: status · ←/→: previous/next')]),
   ];
 }

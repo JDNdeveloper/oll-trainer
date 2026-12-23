@@ -21,6 +21,7 @@ export interface Selection {
 }
 
 export interface Settings {
+  // Only applies on desktop. Phones and tablets always need a hold.
   holdToStart: boolean;
   // Stopping the timer saves the time and goes to the next case, with no Success step.
   advanceOnStop: boolean;

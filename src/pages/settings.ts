@@ -1,6 +1,7 @@
 // The settings page: timer and trainer settings, and export, import and reset of saved data.
 
 import { store, partsInExport, DATA_PARTS, DATA_PART_LABELS, type DataPart, type SetupMode, type Weighting } from '../state/store.ts';
+import { isTouchDevice } from '../ui/device.ts';
 import { h } from '../ui/dom.ts';
 
 interface PendingImport {
@@ -145,7 +146,8 @@ function settingsPage(render: () => void): HTMLElement {
   );
 
   return h('div', { class: 'settings-page' },
-    h('section', { class: 'settings-section' },
+    // Phones and tablets always need a hold to start, so there is nothing to choose there.
+    isTouchDevice() ? null : h('section', { class: 'settings-section' },
       h('h2', {}, 'Timer'),
       h('label', { class: 'checkbox-row' }, holdBox, 'Hold for at least 1 second, then release to start'),
     ),
