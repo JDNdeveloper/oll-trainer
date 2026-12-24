@@ -6,7 +6,7 @@ import { currentAlg } from '../logic/current.ts';
 import { algSource } from '../logic/sources.ts';
 import { caseStats, slownessKey } from '../logic/stats.ts';
 import { caseDiagram } from '../ui/diagram.ts';
-import { formatSolveCount, formatTime, h } from '../ui/dom.ts';
+import { formatSolveCount, formatTime, h, updateChildren } from '../ui/dom.ts';
 import { algEditor, rotateButtons, setSourcePill, sourcePill } from '../ui/editor.ts';
 import { formatVideoTime, openVideoModal } from '../ui/video.ts';
 
@@ -121,7 +121,7 @@ export function renderAlgsPage(root: HTMLElement): () => void {
   const render = () => {
     saveViewState();
     const scrollY = window.scrollY;
-    root.replaceChildren(algsPage(render));
+    updateChildren(root, algsPage(render));
     window.scrollTo(0, scrollY);
   };
   render();

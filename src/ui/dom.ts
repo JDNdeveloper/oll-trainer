@@ -1,7 +1,13 @@
-// A small helper for building DOM elements without a framework.
+// Small helpers for building and updating DOM elements without a framework.
+
+import morphdom from 'morphdom';
 
 type Child = Node | string | number | null | undefined | false;
 type Attributes = Record<string, string | number | boolean | EventListener | null | undefined>;
+
+// The event handlers that h() elements use. updateChildren carries these over, so a new one must be added here.
+const HANDLER_NAMES = ['onclick', 'onchange', 'ontoggle', 'onmousedown', 'onpointerdown', 'onpointerup', 'onpointercancel'] as const;
+type HandlerName = (typeof HANDLER_NAMES)[number];
 
 export function h<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -14,7 +20,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(
       continue;
     }
     if (name.startsWith('on') && typeof value === 'function') {
-      element.addEventListener(name.slice(2).toLowerCase(), value);
+      // Set as a property rather than a listener, so updateChildren can move it to another element.
+      element[name.toLowerCase() as HandlerName] = value;
     } else if (name === 'value' && 'value' in element) {
       (element as HTMLInputElement).value = String(value);
     } else if (name === 'checked' && 'checked' in element) {
@@ -34,6 +41,50 @@ function appendChildren(element: Element, children: (Child | Child[])[]): void {
     }
     element.append(child instanceof Node ? child : String(child));
   }
+}
+
+// Changes an element's children to match new ones, keeping the existing elements where it can. A button
+// that is replaced as it is tapped never shows its pressed state, so pages render through this.
+// Handlers must use event.currentTarget rather than the element they were created with, which may
+// not be the one on the page. Anything holding an open alg editor is replaced, since the editor's
+// code refers to its own elements.
+export function updateChildren(parent: HTMLElement, ...children: Node[]): void {
+  const next = parent.cloneNode(false) as HTMLElement;
+  next.append(...children);
+  morphdom(parent, next, {
+    childrenOnly: true,
+    onBeforeElUpdated: (from, to) => {
+      if (from.matches('.case-card') && (from.querySelector('.alg-editor') || to.querySelector('.alg-editor'))) {
+        from.replaceWith(to);
+        return false;
+      }
+      for (const name of HANDLER_NAMES) {
+        (from as Record<HandlerName, unknown>)[name] = to[name];
+      }
+      if (from instanceof HTMLInputElement && to instanceof HTMLInputElement) {
+        from.indeterminate = to.indeterminate;
+      }
+      return true;
+    },
+  });
+}
+
+// Handlers for a button that never holds focus, so Space stays free for a page's own shortcuts. The press
+// is kept from focusing the button, since taking focus off it afterwards would end its pressed state.
+export function unfocusedClick(onClick: () => void): { onmousedown: EventListener; onclick: EventListener } {
+  return {
+    onmousedown: (event) => {
+      event.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur();
+    },
+    onclick: (event) => {
+      // A click made with the keyboard has no press count, and its button does have focus.
+      if ((event as MouseEvent).detail === 0) {
+        (event.currentTarget as HTMLElement).blur();
+      }
+      onClick();
+    },
+  };
 }
 
 // An icon from the site's Material Symbols font, which draws an icon for its name as a ligature. The

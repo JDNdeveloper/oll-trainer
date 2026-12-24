@@ -31,5 +31,8 @@
     "wrangler": "^4.172.1"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "dependencies": {
+    "morphdom": "^2.7.8"
+  }
 }

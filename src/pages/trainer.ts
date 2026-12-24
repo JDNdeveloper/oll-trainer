@@ -12,7 +12,7 @@ import { caseStats } from '../logic/stats.ts';
 import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
 import { isTouchDevice, shortcutHint } from '../ui/device.ts';
-import { formatSolveCount, formatTime, h, icon, phoneHiddenLabel, svgElement } from '../ui/dom.ts';
+import { formatSolveCount, formatTime, h, icon, phoneHiddenLabel, svgElement, unfocusedClick, updateChildren } from '../ui/dom.ts';
 import { algEditor, rotateButtons, setSourcePill, type AlgEditor } from '../ui/editor.ts';
 import { isVideoModalOpen, openVideoModal, replayVideo, videoEmbed } from '../ui/video.ts';
 
@@ -574,15 +574,9 @@ let statusChangedOnTrainer = false;
 // in renderTrainerPage keeps the current attempt's setup.
 let algChangedOnTrainer = false;
 
-// Runs a button's action and takes focus off the button, so Space keeps controlling the timer.
+// Runs a button's action without giving the button focus, so Space keeps controlling the timer.
 function button(label: string | (Node | string)[], onClick: () => void, attributes: Record<string, string | boolean> = {}): HTMLButtonElement {
-  return h('button', {
-    ...attributes,
-    onclick: (event: Event) => {
-      (event.currentTarget as HTMLElement).blur();
-      onClick();
-    },
-  }, label);
+  return h('button', { ...attributes, ...unfocusedClick(onClick) }, label);
 }
 
 // The trainer's elements that persist between renders. The video's iframe is only replaced when
@@ -622,7 +616,7 @@ function trainerLayout(): TrainerLayout {
 
 function renderTrainer(layout: TrainerLayout, render: () => void): void {
   const attempt = currentAttempt();
-  layout.controls.replaceChildren(controlsBar(render, selectedCases().length));
+  updateChildren(layout.controls, controlsBar(render, selectedCases().length));
   if (!attempt) {
     layout.video.replaceChildren();
     delete layout.video.dataset.caseNumber;
@@ -632,7 +626,7 @@ function renderTrainer(layout: TrainerLayout, render: () => void): void {
   if (layout.attempt.parentElement !== layout.content) {
     layout.content.replaceChildren(layout.attempt);
   }
-  layout.main.replaceChildren(...mainView(attempt));
+  updateChildren(layout.main, ...mainView(attempt));
 
   // The answer stays hidden during a pending advance, since its video would load only to be removed.
   const showAnswer = trainer.revealed || (solveEnded() && trainer.advanceTimer === undefined);
@@ -706,18 +700,25 @@ let selectionOpen = false;
 
 function selectionPanel(poolSize: number): HTMLElement {
   const selection = store.settings.selection;
-  const details = h('details', { class: 'selection', open: selectionOpen });
-  details.addEventListener('toggle', () => {
-    selectionOpen = details.open;
+  const details = h('details', {
+    class: 'selection',
+    open: selectionOpen,
+    ontoggle: (event: Event) => {
+      selectionOpen = (event.currentTarget as HTMLDetailsElement).open;
+    },
   });
   const summary = h('summary', {}, `Cases to practice: ${poolSize} selected`);
   const statusCounts = (status: Status) => CASES.filter((ollCase) => store.caseData(ollCase.number).status === status).length;
 
   const statusOptions = h('div', { class: 'status-options' }, STATUSES.map((status) => {
-    const checkbox = h('input', { type: 'checkbox', checked: selection.statuses.includes(status) });
-    checkbox.addEventListener('change', () => {
-      const statuses = checkbox.checked ? [...selection.statuses, status] : selection.statuses.filter((entry) => entry !== status);
-      store.updateSelection({ statuses });
+    const checkbox = h('input', {
+      type: 'checkbox',
+      checked: selection.statuses.includes(status),
+      onchange: (event: Event) => {
+        const { checked } = event.currentTarget as HTMLInputElement;
+        const statuses = checked ? [...selection.statuses, status] : selection.statuses.filter((entry) => entry !== status);
+        store.updateSelection({ statuses });
+      },
     });
     return h('label', { class: `status-option ${status}` }, checkbox, `${STATUS_LABELS[status]} (${statusCounts(status)})`);
   }));
@@ -743,9 +744,12 @@ function selectionPanel(poolSize: number): HTMLElement {
     GROUPS.map((group) => {
       const numbers = casesInGroup(group).map((ollCase) => ollCase.number);
       const chosen = numbers.filter((number) => selection.cases.includes(number));
-      const groupBox = h('input', { type: 'checkbox', checked: chosen.length === numbers.length });
+      const groupBox = h('input', {
+        type: 'checkbox',
+        checked: chosen.length === numbers.length,
+        onchange: (event: Event) => toggleCases(numbers, (event.currentTarget as HTMLInputElement).checked),
+      });
       groupBox.indeterminate = chosen.length > 0 && chosen.length < numbers.length;
-      groupBox.addEventListener('change', () => toggleCases(numbers, groupBox.checked));
       return h('div', { class: 'group-option' },
         h('label', { class: 'group-label' }, groupBox, group),
         h('div', { class: 'case-toggles' }, numbers.map((number) => {
@@ -754,10 +758,7 @@ function selectionPanel(poolSize: number): HTMLElement {
             class: `case-toggle status-${store.caseData(number).status} ${on ? 'on' : ''}`,
             title: `OLL ${number}`,
             'aria-pressed': on ? 'true' : 'false',
-            onclick: (event: Event) => {
-              (event.currentTarget as HTMLElement).blur();
-              toggleCases([number], !on);
-            },
+            ...unfocusedClick(() => toggleCases([number], !on)),
           }, caseDiagram(currentAlg(number).pattern, 44), h('span', {}, number));
         })),
       );
@@ -855,23 +856,21 @@ function timerView(): HTMLElement {
   // The timer is tapped on phones and tablets. Elsewhere only Space controls it, so a stray click
   // cannot start or stop a solve.
   const tappable = isTouchDevice();
-  const area = h('div', { class: timerClass(), role: tappable ? 'button' : 'group', 'aria-label': 'Timer' },
+  const handlers = {
+    onpointerdown: (event: Event) => {
+      event.preventDefault();
+      actions.pressStart();
+    },
+    onpointerup: (event: Event) => {
+      event.preventDefault();
+      actions.pressEnd();
+    },
+    onpointercancel: () => actions.pressEnd(),
+  };
+  return h('div', { class: timerClass(), role: tappable ? 'button' : 'group', 'aria-label': 'Timer', ...(tappable ? handlers : {}) },
     h('div', { class: 'timer-display' }, formatTime(shownTime())),
     h('div', { class: 'timer-hint' }, timerHint()),
   );
-  if (!tappable) {
-    return area;
-  }
-  area.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    actions.pressStart();
-  });
-  area.addEventListener('pointerup', (event) => {
-    event.preventDefault();
-    actions.pressEnd();
-  });
-  area.addEventListener('pointercancel', () => actions.pressEnd());
-  return area;
 }
 
 // The answer's alg, which opens the editor when clicked, or the editor while it is open.
@@ -926,8 +925,7 @@ function historyStrip(): HTMLElement {
   const scroll = trainer.stripScroll?.anchorIndex === trainer.index ? trainer.stripScroll : undefined;
   const start = scroll ? Math.max(0, Math.min(lastStart, scroll.start)) : followingStart;
   const entries = trainer.history.slice(start, start + HISTORY_STRIP_LENGTH);
-  const scrollBy = (amount: number) => (event: Event) => {
-    (event.currentTarget as HTMLElement).blur();
+  const scrollBy = (amount: number) => () => {
     trainer.stripScroll = { start: Math.max(0, Math.min(lastStart, start + amount)), anchorIndex: trainer.index };
     actions.render();
   };
@@ -940,10 +938,7 @@ function historyStrip(): HTMLElement {
       title: current ? 'Current attempt' : `Go back to this attempt (${time})`,
       'aria-current': current ? 'true' : null,
       disabled: trainer.phase === 'running' && !current,
-      onclick: (event: Event) => {
-        (event.currentTarget as HTMLElement).blur();
-        actions.goTo(index);
-      },
+      ...unfocusedClick(() => actions.goTo(index)),
     }, caseDiagram(currentAlg(attempt.caseNumber).pattern, 36), h('span', {}, time));
   });
   return h('div', { class: 'history-strip', 'aria-label': 'Recent attempts' },
@@ -952,7 +947,7 @@ function historyStrip(): HTMLElement {
       title: 'Show earlier attempts',
       'aria-label': 'Show earlier attempts',
       disabled: start <= 0,
-      onclick: scrollBy(-HISTORY_STRIP_LENGTH),
+      ...unfocusedClick(scrollBy(-HISTORY_STRIP_LENGTH)),
     }, chevron('15 6 9 12 15 18')),
     chips,
     h('button', {
@@ -960,7 +955,7 @@ function historyStrip(): HTMLElement {
       title: 'Show later attempts',
       'aria-label': 'Show later attempts',
       disabled: start >= lastStart,
-      onclick: scrollBy(HISTORY_STRIP_LENGTH),
+      ...unfocusedClick(scrollBy(HISTORY_STRIP_LENGTH)),
     }, chevron('9 6 15 12 9 18')),
   );
 }

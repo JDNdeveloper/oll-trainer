@@ -17,7 +17,7 @@ Every push to `main` goes live through Cloudflare Workers Builds, which runs `np
 
 ## Conventions
 
--   TypeScript with no UI framework. Pages build DOM with the `h()` helper in `src/ui/dom.ts` and re-render on store changes.
+-   TypeScript with no UI framework. Pages build DOM with the `h()` helper in `src/ui/dom.ts` and re-render on store changes. Re-renders go through `updateChildren()`, which uses morphdom to keep existing elements, so buttons can show their pressed state.
 -   Imports use `.ts` extensions so scripts can run under Node's type stripping.
 -   `src/data/cases.json` is generated. Edit `scripts/data/` and rerun `npm run build:cases` instead of editing it.
 -   Any change to the simulator, alg checks or setups must keep `npm test` passing. The tests check every video alg and every JPerm alternate.

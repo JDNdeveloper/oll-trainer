@@ -6,7 +6,7 @@ import { currentAlg } from '../logic/current.ts';
 import { checkAlg, dropLeadingRotation, rotateAlg } from '../logic/algs.ts';
 import { algChoices, type AlgSource } from '../logic/sources.ts';
 import { caseDiagram } from './diagram.ts';
-import { h, icon } from './dom.ts';
+import { h, icon, unfocusedClick } from './dom.ts';
 
 // Stores an alg as custom only when its text differs from the video's alg. Text is compared rather
 // than moves, so the same moves with different trigger parentheses are kept as the person wrote them.
@@ -28,14 +28,11 @@ export function setSourcePill(pill: HTMLElement, source: AlgSource): void {
 
 // The two buttons that turn a case's diagram. onTurn receives the custom alg to store.
 export function rotateButtons(ollCase: OllCase, onTurn: (customAlg: string | undefined) => void, disabled = false): HTMLElement {
-  const rotate = (turns: number) => (event: Event) => {
-    // Taking focus off the button keeps Space free for a page's own shortcuts.
-    (event.currentTarget as HTMLElement).blur();
-    onTurn(normalizedCustom(ollCase, rotateAlg(currentAlg(ollCase.number).usable.text, turns)));
-  };
+  const rotate = (turns: number) => unfocusedClick(() =>
+    onTurn(normalizedCustom(ollCase, rotateAlg(currentAlg(ollCase.number).usable.text, turns))));
   return h('div', { class: 'rotate-buttons' },
-    h('button', { class: 'icon-button', title: 'Turn the diagram counterclockwise', 'aria-label': 'Turn counterclockwise', disabled, onclick: rotate(-1) }, icon('replay')),
-    h('button', { class: 'icon-button', title: 'Turn the diagram clockwise', 'aria-label': 'Turn clockwise', disabled, onclick: rotate(1) }, icon('replay', true)),
+    h('button', { class: 'icon-button', title: 'Turn the diagram counterclockwise', 'aria-label': 'Turn counterclockwise', disabled, ...rotate(-1) }, icon('replay')),
+    h('button', { class: 'icon-button', title: 'Turn the diagram clockwise', 'aria-label': 'Turn clockwise', disabled, ...rotate(1) }, icon('replay', true)),
   );
 }
 
