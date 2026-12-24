@@ -696,6 +696,13 @@ function controlsBar(render: () => void, poolSize: number): HTMLElement {
   );
 }
 
+// Reads a checkbox that was just changed and takes focus off it, so Space goes back to controlling the timer.
+function takeChecked(event: Event): boolean {
+  const checkbox = event.currentTarget as HTMLInputElement;
+  checkbox.blur();
+  return checkbox.checked;
+}
+
 let selectionOpen = false;
 
 function selectionPanel(poolSize: number): HTMLElement {
@@ -715,7 +722,7 @@ function selectionPanel(poolSize: number): HTMLElement {
       type: 'checkbox',
       checked: selection.statuses.includes(status),
       onchange: (event: Event) => {
-        const { checked } = event.currentTarget as HTMLInputElement;
+        const checked = takeChecked(event);
         const statuses = checked ? [...selection.statuses, status] : selection.statuses.filter((entry) => entry !== status);
         store.updateSelection({ statuses });
       },
@@ -747,7 +754,7 @@ function selectionPanel(poolSize: number): HTMLElement {
       const groupBox = h('input', {
         type: 'checkbox',
         checked: chosen.length === numbers.length,
-        onchange: (event: Event) => toggleCases(numbers, (event.currentTarget as HTMLInputElement).checked),
+        onchange: (event: Event) => toggleCases(numbers, takeChecked(event)),
       });
       groupBox.indeterminate = chosen.length > 0 && chosen.length < numbers.length;
       return h('div', { class: 'group-option' },

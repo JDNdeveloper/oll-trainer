@@ -46,8 +46,12 @@ button {
   touch-action: manipulation;
 }
 
-button:hover:not(:disabled) {
-  border-color: var(--muted);
+/* Hover styles only apply to devices that can hover. On a phone, a tapped button would otherwise keep its hover
+   style until something else is tapped. */
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    border-color: var(--muted);
+  }
 }
 
 button:disabled {
@@ -127,13 +131,15 @@ nav a.active {
   background: var(--panel-2);
 }
 
-nav a:hover:not(.active) {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
-}
+@media (hover: hover) {
+  nav a:hover:not(.active) {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.05);
+  }
 
-nav a.active:hover {
-  filter: brightness(1.25);
+  nav a.active:hover {
+    filter: brightness(1.25);
+  }
 }
 
 main {
@@ -164,13 +170,15 @@ main {
   color: var(--text);
 }
 
-.segmented .segment:hover:not(:disabled):not(.active) {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
-}
+@media (hover: hover) {
+  .segmented .segment:hover:not(:disabled):not(.active) {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+  }
 
-.segmented .segment.active:hover:not(:disabled) {
-  filter: brightness(1.25);
+  .segmented .segment.active:hover:not(:disabled) {
+    filter: brightness(1.25);
+  }
 }
 
 .algs-page .segmented .segment {
@@ -266,22 +274,24 @@ main {
 }
 
 /* The generic button hover only changes the border, which the colored active filters override, so every filter brightens instead. */
-.status-filter:hover:not(:disabled) {
-  border-color: var(--border);
-  opacity: 0.85;
-}
+@media (hover: hover) {
+  .status-filter:hover:not(:disabled) {
+    border-color: var(--border);
+    opacity: 0.85;
+  }
 
-.status-filter.active:hover:not(:disabled) {
-  opacity: 1;
-  filter: brightness(1.25);
-}
+  .status-filter.active:hover:not(:disabled) {
+    opacity: 1;
+    filter: brightness(1.25);
+  }
 
-.status-filter.learning.active:hover:not(:disabled) {
-  border-color: var(--learning);
-}
+  .status-filter.learning.active:hover:not(:disabled) {
+    border-color: var(--learning);
+  }
 
-.status-filter.finished.active:hover:not(:disabled) {
-  border-color: var(--finished);
+  .status-filter.finished.active:hover:not(:disabled) {
+    border-color: var(--finished);
+  }
 }
 
 .group-toggle {
@@ -450,8 +460,10 @@ main {
   line-height: 1.4;
 }
 
-.alg-text:hover {
-  border-color: var(--border);
+@media (hover: hover) {
+  .alg-text:hover {
+    border-color: var(--border);
+  }
 }
 
 .alg-text.invalid,
@@ -925,8 +937,10 @@ button:has(> .icon),
   height: 0.95rem;
 }
 
-.history-scroll:hover:not(:disabled) {
-  background: var(--border);
+@media (hover: hover) {
+  .history-scroll:hover:not(:disabled) {
+    background: var(--border);
+  }
 }
 
 .history-scroll:disabled {
@@ -951,10 +965,12 @@ button:has(> .icon),
   transition: opacity 0.15s, filter 0.15s;
 }
 
-.history-chip:hover:not(:disabled) {
-  opacity: 0.7;
-  filter: grayscale(0.3);
-  border-color: transparent;
+@media (hover: hover) {
+  .history-chip:hover:not(:disabled) {
+    opacity: 0.7;
+    filter: grayscale(0.3);
+    border-color: transparent;
+  }
 }
 
 .history-chip.current {
