@@ -31,5 +31,8 @@ function show(): void {
   unmount = PAGES[route](root);
 }
 
+// Safari on iPhone only applies :active styles when the page listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 window.addEventListener('hashchange', show);
 show();
