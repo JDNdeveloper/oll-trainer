@@ -1202,30 +1202,17 @@ button:has(> .icon),
   color: var(--finished);
 }
 
-/* Pressed states. These stand in for the native tap highlight, which is turned off above. They come after the
-   hover rules and match their specificity, so a press also shows on a button that is already hovered. */
-
-button:active:not(:disabled),
-nav a.active:active,
-.segmented .segment.active:active:not(:disabled),
-.status-filter.active:active:not(:disabled) {
-  filter: brightness(1.5);
-}
-
-/* Brightening barely shows on a transparent button, so these get a tint instead. */
-nav a:active:not(.active),
-.segmented .segment:active:not(:disabled):not(.active),
-.status-filter:active:not(:disabled):not(.active),
-.diagram-button:active:not(:disabled),
-.group-toggle:active:not(:disabled),
-.alg-text:active:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-/* Past attempts are dimmed with a filter of their own, so a press lifts it as hovering does. */
-.history-chip:active:not(:disabled) {
-  opacity: 0.85;
-  filter: grayscale(0);
+/* Pressed states, only for buttons that do not visibly change when pressed. On the others, the change itself
+   is the feedback, and a flash as well is distracting. The native tap highlight is turned off above. */
+.selection-body .inline-buttons button:active:not(:disabled),
+.trainer-buttons button:active:not(:disabled):not(.primary):not(.danger),
+.history-scroll:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.video-button:active,
+.larger-video-button:active,
+.clip-button:active,
+.video-modal-replay:active {
+  filter: brightness(1.2);
 }
 
 /* Phones. */
