@@ -962,7 +962,6 @@ button:has(> .icon),
   /* Past attempts stay in the background so the current case stands out. */
   opacity: 0.35;
   filter: grayscale(1);
-  transition: opacity 0.15s, filter 0.15s;
 }
 
 @media (hover: hover) {
