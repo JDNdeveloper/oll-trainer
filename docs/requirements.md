@@ -58,7 +58,7 @@ Each attempt shows the case diagram and a setup sequence that creates the case f
 -   **History:** Left and Right arrow keys move to the previous and next attempts. Going back always returns to the exact earlier case and setup, so you can redo a solve you did wrong. Going forward through the history replays the same cases before any new random case is generated. When only one case is selected, Next does nothing at the end of the history (except to skip the pause after a solve), since a new attempt would look the same. Success still saves the time and starts a new attempt of that case.
 -   **Status:** A selector under the trainer buttons shows the current case's status and changes it. Changing it only affects which cases come up next: the current case and every attempt in the history stay, even if the new status takes the case out of the practice pool.
 -   **Alg and orientation:** Buttons under the case's diagram turn it, and clicking the alg shown with the answer opens the same editor as the alg page. The alg's source pill is at the top right of the answer. Both save the change for the whole site and keep the current attempt's setup. They are unavailable while the timer runs, and the diagram cannot be turned while the editor is open.
--   **History strip:** A strip above the case shows the last 5 attempts as small, dimmed diagrams with their saved times. Clicking one goes back to it.
+-   **History strip:** A strip above the case shows the last 5 attempts (3 on phones) as small, dimmed diagrams with their saved times. Clicking one goes back to it.
 
 ### Keyboard shortcuts
 

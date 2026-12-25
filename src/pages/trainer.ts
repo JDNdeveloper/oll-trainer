@@ -11,7 +11,7 @@ import { algSource } from '../logic/sources.ts';
 import { caseStats } from '../logic/stats.ts';
 import { formatMoves } from '../cube/notation.ts';
 import { caseDiagram } from '../ui/diagram.ts';
-import { isTouchDevice, shortcutHint } from '../ui/device.ts';
+import { isPhoneWidth, isTouchDevice, shortcutHint } from '../ui/device.ts';
 import { formatSolveCount, formatTime, h, icon, phoneHiddenLabel, svgElement, unfocusedClick, updateChildren } from '../ui/dom.ts';
 import { algEditor, rotateButtons, setSourcePill, type AlgEditor } from '../ui/editor.ts';
 import { isVideoModalOpen, openVideoModal, replayVideo, videoEmbed } from '../ui/video.ts';
@@ -913,8 +913,6 @@ function answerInfo(attempt: Attempt, sourcePill: HTMLElement): HTMLElement[] {
   ];
 }
 
-const HISTORY_STRIP_LENGTH = 5;
-
 // A chevron icon drawn with SVG, so it sits exactly in the middle of its button. Text arrows sit
 // off center because of the font's baseline and side bearings.
 function chevron(points: string): SVGElement {
@@ -926,12 +924,12 @@ function chevron(points: string): SVGElement {
 // The last few attempts as small diagrams with their saved times. The current attempt is
 // highlighted, and clicking another one goes back to it.
 function historyStrip(): HTMLElement {
-  const length = trainer.history.length;
-  const lastStart = Math.max(0, length - HISTORY_STRIP_LENGTH);
+  const stripLength = isPhoneWidth() ? 3 : 5;
+  const lastStart = Math.max(0, trainer.history.length - stripLength);
   const followingStart = Math.max(0, Math.min(lastStart, trainer.index));
   const scroll = trainer.stripScroll?.anchorIndex === trainer.index ? trainer.stripScroll : undefined;
   const start = scroll ? Math.max(0, Math.min(lastStart, scroll.start)) : followingStart;
-  const entries = trainer.history.slice(start, start + HISTORY_STRIP_LENGTH);
+  const entries = trainer.history.slice(start, start + stripLength);
   const scrollBy = (amount: number) => () => {
     trainer.stripScroll = { start: Math.max(0, Math.min(lastStart, start + amount)), anchorIndex: trainer.index };
     actions.render();
@@ -954,7 +952,7 @@ function historyStrip(): HTMLElement {
       title: 'Show earlier attempts',
       'aria-label': 'Show earlier attempts',
       disabled: start <= 0,
-      ...unfocusedClick(scrollBy(-HISTORY_STRIP_LENGTH)),
+      ...unfocusedClick(scrollBy(-stripLength)),
     }, chevron('15 6 9 12 15 18')),
     chips,
     h('button', {
@@ -962,7 +960,7 @@ function historyStrip(): HTMLElement {
       title: 'Show later attempts',
       'aria-label': 'Show later attempts',
       disabled: start >= lastStart,
-      ...unfocusedClick(scrollBy(HISTORY_STRIP_LENGTH)),
+      ...unfocusedClick(scrollBy(stripLength)),
     }, chevron('9 6 15 12 9 18')),
   );
 }
