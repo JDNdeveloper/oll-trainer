@@ -738,6 +738,11 @@ main {
   transform: scaleX(-1);
 }
 
+/* Sits at the right end of the row, where video players put their fullscreen button. */
+.larger-video-button {
+  margin-left: auto;
+}
+
 /* This icon fills more of its box than the play and replay icons, so it is drawn smaller to match. */
 .larger-video-button .icon {
   font-size: 1.05em;
